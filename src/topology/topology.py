@@ -475,12 +475,25 @@ def build_EdgeServer_from_config(env, configuration, ogm_tables=None):
     return tmp_ES, neighbors_SAT, list_acc_point
 
 
+def get_progress_bar(seconds):
+    """Generate a progress bar for simulation time."""
+    minutes = int(seconds // 60)
+    secs = int(seconds % 60)
+    hours = minutes // 60
+    minutes = minutes % 60
+    
+    bar_length = 40
+    # Fill the bar proportionally based on time
+    max_time = 300
+    filled = min(bar_length, int(seconds / max_time * bar_length))
+    bar = "█" * filled + "░" * (bar_length - filled)
+    
+    time_str = f"{hours}h {minutes}m {secs:02d}s" if hours > 0 else f"{minutes}m {secs:02d}s"
+    return f"[{bar}] {time_str}"
+
+
 def periodic_recall_Topology_monitor(env, data_configurations, OGMs_tables):
     while True:
-        print("-" * 70)
-        print(
-            f"\t||TIME IN SIMULATION : (seconds:{env.now}) (minutes: {env.now // 60}) ||\n"
-        )
         print("MODIFICA CONFIGURAZIONE IN CORSO...\n")
 
         new_edge_servers, new_global_access_point = loadConfiguration(
@@ -696,6 +709,7 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
             "Aggiornato il Tempo Globale: ",
             globals.ist_in_conf.utc_strftime("%Y-%m-%d %H:%M:%S"),
         )
+        print(f"{get_progress_bar(env.now)}\n")
 
         # ! Costruisci i nuovi server dalla configurazione
         if OGMs_tables:
