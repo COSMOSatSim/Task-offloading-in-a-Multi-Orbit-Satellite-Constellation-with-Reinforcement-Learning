@@ -1,16 +1,19 @@
 # globals.py (modificato per supportare SIM_CONFIG / sys.argv fallback)
-import threading
 import os
-import sys
-import json5
 import random as _random
+import sys
+import threading
+
+import json5
 import numpy as np
+
 from utils import colorize
 
 # Nomi di default
-DEFAULT_CONFIG = 'config.json5'
-DEFAULT_IMG = 'img_resolution.json5'
-DEFAULT_OGMS_TABLES = 'data/OGMs_table.json'
+DEFAULT_CONFIG = "config.json5"
+DEFAULT_IMG = "img_resolution.json5"
+DEFAULT_OGMS_TABLES = "data/OGMs_table.json"
+
 
 # ---------------------------------------------------------------------
 # Determina quali file usare:
@@ -21,8 +24,8 @@ DEFAULT_OGMS_TABLES = 'data/OGMs_table.json'
 def _resolve_config_paths():
     print(f"[DEBUG GLOBALS] sys.argv: {sys.argv}")
     # 1) env vars
-    cfg_env = os.environ.get('SIM_CONFIG')
-    img_env = os.environ.get('SIM_IMG')
+    cfg_env = os.environ.get("SIM_CONFIG")
+    img_env = os.environ.get("SIM_IMG")
 
     if cfg_env or img_env:
         config_file = cfg_env if cfg_env else DEFAULT_CONFIG
@@ -41,26 +44,30 @@ def _resolve_config_paths():
     # 3) default
     return DEFAULT_CONFIG, DEFAULT_IMG
 
+
 # Risolvi i path
 config_file_path, img_resolution = _resolve_config_paths()
 
 # Leggi il file di configurazione principale
 try:
-    with open(config_file_path, 'r') as config_file:
+    with open(config_file_path) as config_file:
         config = json5.load(config_file)
         print(colorize(f"[INFO] Config caricata da: {config_file_path}", "green"))
 except FileNotFoundError:
     config = None
-    sys.exit(colorize(
-        f"[ERROR] Impossibile trovare il file di configurazione {config_file_path}. Assicurati che il file esista.",
-        "red"))
+    sys.exit(
+        colorize(
+            f"[ERROR] Impossibile trovare il file di configurazione {config_file_path}. Assicurati che il file esista.",
+            "red",
+        )
+    )
 except Exception as e:
     config = None
     sys.exit(colorize(f"[ERROR] Errore caricando {config_file_path}: {e}", "red"))
 
 # Leggi la configurazione delle immagini (TASK_GENERATOR_PARAMS)
 try:
-    with open(img_resolution, 'r') as res_file:
+    with open(img_resolution) as res_file:
         _img_cfg = json5.load(res_file)
         # compatibilità: manteniamo lo stesso comportamento che avevi
         if "TASK_GENERATOR_PARAMS" in _img_cfg:
@@ -68,12 +75,20 @@ try:
         else:
             # fallback se il file è già il dict diretto
             resolution_config = _img_cfg
-        print(colorize(f"[INFO] Config risoluzioni immagini caricata da: {img_resolution}", "green"))
+        print(
+            colorize(
+                f"[INFO] Config risoluzioni immagini caricata da: {img_resolution}",
+                "green",
+            )
+        )
 except FileNotFoundError:
     resolution_config = None
-    sys.exit(colorize(
-        f"[ERROR] Impossibile trovare il file delle immagini {img_resolution}. Assicurati che il file esista.",
-        "red"))
+    sys.exit(
+        colorize(
+            f"[ERROR] Impossibile trovare il file delle immagini {img_resolution}. Assicurati che il file esista.",
+            "red",
+        )
+    )
 except Exception as e:
     resolution_config = None
     sys.exit(colorize(f"[ERROR] Errore caricando {img_resolution}: {e}", "red"))

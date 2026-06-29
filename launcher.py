@@ -1,8 +1,8 @@
-import os
+import argparse
 import glob
+import os
 import subprocess
 import sys
-import argparse
 from multiprocessing import Pool, cpu_count
 
 # Percorso della cartella contenente i file generati
@@ -11,12 +11,15 @@ CONFIG_DIR = os.path.join(os.getcwd(), "SIMS_SETS")
 # Lista dei tipi di simulazione noti (basati sui nomi file generati)
 SIM_TYPES = ["ALL", "ILP", "OrbitAware", "DTS-base", "DTS-APopt"]
 
+
 def run_simulation(config_path):
     file_name = os.path.basename(config_path)
     print(f"--> [START] Avvio simulazione per: {file_name}")
 
     try:
-        img_file = "img_resolution.json5"  # oppure usa il percorso assoluto se non è nella cwd
+        img_file = (
+            "img_resolution.json5"  # oppure usa il percorso assoluto se non è nella cwd
+        )
         subprocess.run([sys.executable, "main.py", config_path, img_file], check=True)
         print(f"<-- [END] Completata: {file_name}")
         return True
@@ -40,8 +43,7 @@ def get_user_choice():
             idx = int(choice)
             if 0 <= idx < len(SIM_TYPES):
                 return SIM_TYPES[idx]
-            else:
-                print("Numero non valido, riprova.")
+            print("Numero non valido, riprova.")
         except ValueError:
             print("Inserisci un numero intero.")
 
@@ -49,7 +51,12 @@ def get_user_choice():
 def main():
     # 1. Gestione argomenti da riga di comando
     parser = argparse.ArgumentParser(description="Launcher Simulazioni Edge")
-    parser.add_argument("--filter", choices=SIM_TYPES, help="Filtra il tipo di simulazione da eseguire", default=None)
+    parser.add_argument(
+        "--filter",
+        choices=SIM_TYPES,
+        help="Filtra il tipo di simulazione da eseguire",
+        default=None,
+    )
     args = parser.parse_args()
 
     # Se l'argomento non è passato, usa il menu interattivo
@@ -79,7 +86,9 @@ def main():
             if selected_mode in filename:
                 files_to_run.append(f)
 
-    print(f"Trovati {len(files_to_run)} file corrispondenti al filtro '{selected_mode}'.")
+    print(
+        f"Trovati {len(files_to_run)} file corrispondenti al filtro '{selected_mode}'."
+    )
 
     if len(files_to_run) == 0:
         print("Nessun file da eseguire. Esco.")

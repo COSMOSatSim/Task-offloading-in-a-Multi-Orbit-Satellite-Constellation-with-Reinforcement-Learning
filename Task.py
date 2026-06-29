@@ -8,12 +8,11 @@ algorithms used. Additionally, it provides utility functions for task status
 reporting and resolution assignment based on resource requirements.
 """
 
-import sys
-import globals
-import json5, csv
+import csv
 import os
-from pprint import pprint
+import sys
 
+import globals
 from utils import colorize
 
 config = globals.config
@@ -26,8 +25,15 @@ DSR = config["Routing_algorithm"]["DSR"]
 
 
 class Task:
-
-    def __init__(self, task_id: int, current_node: str, dest_node: str, routingInitTime, task_type, image_size):
+    def __init__(
+        self,
+        task_id: int,
+        current_node: str,
+        dest_node: str,
+        routingInitTime,
+        task_type,
+        image_size,
+    ):
 
         self.id = task_id
         self.ttl = 20  # Time to live in HOP
@@ -35,7 +41,7 @@ class Task:
         self.arrived = False  # Arrived Flag
         self.routingInitTime = routingInitTime  # Tempo di partenza
         self.routingEndTime = None  # Tempo di fine
-        self.label = 'ON_SIMULATION'  # Failure Label
+        self.label = "ON_SIMULATION"  # Failure Label
 
         self.task_type = task_type  # Es: "CPU_Intensive"
         self.weight = image_size  # Dimensione Immagine (MB)
@@ -58,7 +64,7 @@ class Task:
         self.routeRequestIst = None  # Timestamp start route Request
         self.RouteReply = False  # Bool allow reply
         self.selected_route = []  # Lista percorso da seguire
-    
+
     def __str__(self):
         """
         String representation of the Task object.
@@ -75,10 +81,9 @@ class Task:
 
     def get_stat_csv(self) -> tuple:
         if self.routingEndTime:
-            duration = self.routingEndTime - self.routingInitTime 
+            duration = self.routingEndTime - self.routingInitTime
             return self.hop, self.routingInitTime, self.routingEndTime, duration
-        else:
-            return self.hop, self.routingInitTime, "N/A", "N/A"
+        return self.hop, self.routingInitTime, "N/A", "N/A"
 
 
 def _win_longpath(p: str) -> str:
@@ -89,10 +94,9 @@ def _win_longpath(p: str) -> str:
     p = os.path.abspath(p)
     if p.startswith("\\\\?\\"):
         return p  # già esteso
-    if p.startswith("\\\\"):        # UNC -> \\?\UNC\server\share\...
+    if p.startswith("\\\\"):  # UNC -> \\?\UNC\server\share\...
         return "\\\\?\\UNC" + p[1:]
     return "\\\\?\\" + p
-
 
 
 def assign_resolution(required_ram, required_disk):
@@ -117,7 +121,9 @@ def assign_resolution(required_ram, required_disk):
     min_byte = dim_to_Byte(min_value["dim"], min_value["value"])
     max_byte = dim_to_Byte(max_value["dim"], max_value["value"])
 
-    resolution_value = globals.rnd.randint(min_byte, max_byte)  # Valore di Ritorno in Byte
+    resolution_value = globals.rnd.randint(
+        min_byte, max_byte
+    )  # Valore di Ritorno in Byte
     return category, resolution_value
 
 
@@ -128,9 +134,9 @@ def dim_to_Byte(dim, value):
     :param value: Value in the given unit.
     :return: Value in bytes.
     """
-    if dim == 'MB':
+    if dim == "MB":
         return int(value * 1000 * 1000)
-    if dim == 'KB':
+    if dim == "KB":
         return int(value * 1000)
 
 
@@ -142,13 +148,13 @@ def byte_to_dim(byte_value):
     """
     if byte_value >= 1000 * 1000:
         value = byte_value / (1000 * 1000)
-        unit = 'MB'
+        unit = "MB"
     elif byte_value >= 1000:
         value = byte_value / 1000
-        unit = 'KB'
+        unit = "KB"
     else:
         value = byte_value
-        unit = 'B'
+        unit = "B"
     return f"{value:.2f} {unit}"
 
 
@@ -169,15 +175,15 @@ def findAlgorithm():
 
     if BATMAN and GREEDY and not DSR:
         return "DINAMICO"
-    elif BATMAN and not GREEDY and not DSR:
+    if BATMAN and not GREEDY and not DSR:
         return "BATMAN"
-    elif GREEDY and not BATMAN and not DSR:
+    if GREEDY and not BATMAN and not DSR:
         return "GREEDY"
-    elif DSR and not BATMAN and not GREEDY:
+    if DSR and not BATMAN and not GREEDY:
         return "DSR"
-    else:
-        sys.exit(
-            f"C'è un problema con gli algoritmi: DSR:{DSR} GREEDY:{GREEDY} BATMAN:{BATMAN}")
+    sys.exit(
+        f"C'è un problema con gli algoritmi: DSR:{DSR} GREEDY:{GREEDY} BATMAN:{BATMAN}"
+    )
 
 
 def makeSummary(folder, TArr, TExp, Tsob, ToS):
@@ -197,14 +203,15 @@ def makeSummary(folder, TArr, TExp, Tsob, ToS):
     with open(path, mode="a", newline="", encoding="utf-8") as summary_file:
         writer = csv.writer(summary_file)
         if not file_exists:
-            writer.writerow(["Seed", "TotalTasks", "Arrived", "Expired", "OutOfBuff", "OnSim"])
+            writer.writerow(
+                ["Seed", "TotalTasks", "Arrived", "Expired", "OutOfBuff", "OnSim"]
+            )
         writer.writerow(summary_row)
 
     print(f"Summary info saved to: {path}")
 
 
-
-def convert_task_list_in_dict(task_list : list) -> dict:
+def convert_task_list_in_dict(task_list: list) -> dict:
     result = {}
     for elem in task_list:
         # supporta sia oggetti con attributo .id che dict con chiave 'id'
@@ -220,17 +227,20 @@ def convert_task_list_in_dict(task_list : list) -> dict:
         # stampa lo stato corrente del dizionario dopo ogni inserimento
     return result
 
+
 def get_routing_hop_tasks(task_id: int) -> int:
     pass
 
 
 def generate_Tasks_Status(csv_filename, folder):
     """
-        Questa funzione salva in un file CSV le informazioni sui Task
+    Questa funzione salva in un file CSV le informazioni sui Task
     """
 
     total_tasks = []
-    print(f"TASK GLOBALI {len(globals.gbl_tasks)} \n", )
+    print(
+        f"TASK GLOBALI {len(globals.gbl_tasks)} \n",
+    )
 
     for t in globals.gbl_tasks:
         # Se il task ha un tempo di fine routing, calcola la durata e arrotonda i valori
@@ -251,7 +261,7 @@ def generate_Tasks_Status(csv_filename, folder):
             round(t.routingInitTime, 2),  # Tempo di inizio routing arrotondato
             routing_end,  # Tempo di fine routing arrotondato (se presente)
             durata,  # Durata del routing (se presente)
-            get_algo_percentages(t)
+            get_algo_percentages(t),
         ]
         # Aggiungi le informazioni del task alla lista totale
         total_tasks.append(elem)
@@ -264,10 +274,25 @@ def generate_Tasks_Status(csv_filename, folder):
     # FASE DI STAMPA FORMATTATA
     print(f"TOT TASK IN ROUTING SYS: {len(total_tasks)}\n")
     print(
-        "id     | CurrentNode          | Hop | Label           | Resolution    | Start Routing (s) | End Routing (s) | duration      | Algo")
+        "id     | CurrentNode          | Hop | Label           | Resolution    | Start Routing (s) | End Routing (s) | duration      | Algo"
+    )
     for elem in total_tasks:
-        id_, current_node, hop, label, task_type, routing_start, routing_end, durata, algorithms = elem
-        algorithms_str = ', '.join([f"{k}:{v}%" for k, v in algorithms.items()]) if algorithms else "-"
+        (
+            id_,
+            current_node,
+            hop,
+            label,
+            task_type,
+            routing_start,
+            routing_end,
+            durata,
+            algorithms,
+        ) = elem
+        algorithms_str = (
+            ", ".join([f"{k}:{v}%" for k, v in algorithms.items()])
+            if algorithms
+            else "-"
+        )
 
         row = (
             f"{id_:<6} | {str(current_node):<20} | {hop:<3} | {label:<15} | "
@@ -294,10 +319,17 @@ def generate_Tasks_Status(csv_filename, folder):
     print()  # Riga vuota alla fine per separare dall'output successivo
 
     # FASE DI SCRITTURA CSV
-        # FASE DI SCRITTURA CSV
+    # FASE DI SCRITTURA CSV
     headers = [
-        "TaskID", "CurrentNode", "Hop", "Label", "Resolution",
-        "RoutingInitTime", "RoutingEndTime", "Duration", "Algorithms"
+        "TaskID",
+        "CurrentNode",
+        "Hop",
+        "Label",
+        "Resolution",
+        "RoutingInitTime",
+        "RoutingEndTime",
+        "Duration",
+        "Algorithms",
     ]
 
     # Assicura l'esistenza della cartella del CSV (uso path assoluto)

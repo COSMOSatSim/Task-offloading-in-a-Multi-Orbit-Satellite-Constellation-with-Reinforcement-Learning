@@ -1,12 +1,13 @@
-import globals
+from collections import OrderedDict
 from math import sqrt
+
 import simpy
 from skyfield.api import EarthSatellite
-from collections import OrderedDict
-from user_based_topology import getSystemFromSat
-from Task import Task, findAlgorithm
-from utils import colorize, sendTask
 
+import globals
+from Task import findAlgorithm
+from user_based_topology import getSystemFromSat
+from utils import sendTask
 
 # Leggi il file di configurazione JSON
 config = globals.config
@@ -15,8 +16,17 @@ BATMAN = globals.config["Routing_algorithm"]["BATMAN"]
 GREEDY = globals.config["Routing_algorithm"]["GREEDY"]
 DSR = globals.config["Routing_algorithm"]["DSR"]
 
+
 class EdgeServer:
-    def __init__(self, env, name, satellite: EarthSatellite, orbitalSunset, is_acc_point, elev_angle):
+    def __init__(
+        self,
+        env,
+        name,
+        satellite: EarthSatellite,
+        orbitalSunset,
+        is_acc_point,
+        elev_angle,
+    ):
         """
         Initialize an EdgeServer instance.
 
@@ -65,17 +75,17 @@ class EdgeServer:
         self.ogm_table = {}
         self.OGMs_History = OrderedDict()
         self.OGMs_History_dim = 2046
-        self.ogm_sequence = 0           # Contatore OGM emessi
-        self.OGMs = []                  # OGM to process
-        self.OGMs_NP = []               # OGM received and Not-Processed
-        self.ogm_table = {}             # OGMs Table {'originator': { 'neighbor': 'count'
+        self.ogm_sequence = 0  # Contatore OGM emessi
+        self.OGMs = []  # OGM to process
+        self.OGMs_NP = []  # OGM received and Not-Processed
+        self.ogm_table = {}  # OGMs Table {'originator': { 'neighbor': 'count'
 
-        self.OGMs_History = OrderedDict()# Lista OGM visionati in passato (FIFO)
-        self.OGMs_History_dim = 2046     # Limite dimensione History OGM
+        self.OGMs_History = OrderedDict()  # Lista OGM visionati in passato (FIFO)
+        self.OGMs_History_dim = 2046  # Limite dimensione History OGM
 
-        self.routes = {}            # Dizionario di Percorsi arrivati
-        self.packets = []           # Lista di pacchetti da smaltire
-        self.packets_seq = 0        # contatore pacchetti spediti
+        self.routes = {}  # Dizionario di Percorsi arrivati
+        self.packets = []  # Lista di pacchetti da smaltire
+        self.packets_seq = 0  # contatore pacchetti spediti
         self.pkt_history = []
 
     def export_state(self, env):
@@ -91,15 +101,17 @@ class EdgeServer:
             for req_or_user in resource_list:
                 # Se è una richiesta, potrebbe essere incapsulata in un wrapper SimPy
                 # In questo setup, assumiamo che l'oggetto request abbia task_data
-                if hasattr(req_or_user, 'task_data'):
+                if hasattr(req_or_user, "task_data"):
                     task_obj = req_or_user.task_data
-                    tasks_list.append({
-                        "task_id": task_obj.id,
-                        # Usa il tipo di domanda appropriato (d_cpu o d_net)
-                        "demand": getattr(task_obj, demand_type, 'N/A'),
-                        "deadline": getattr(task_obj, 'deadline', 'N/A'),
-                        "image_size_MB": getattr(task_obj, 'image_size_MB', 'N/A'),
-                    })
+                    tasks_list.append(
+                        {
+                            "task_id": task_obj.id,
+                            # Usa il tipo di domanda appropriato (d_cpu o d_net)
+                            "demand": getattr(task_obj, demand_type, "N/A"),
+                            "deadline": getattr(task_obj, "deadline", "N/A"),
+                            "image_size_MB": getattr(task_obj, "image_size_MB", "N/A"),
+                        }
+                    )
             return tasks_list
 
         tasks_in_cpu_queue = []
@@ -109,24 +121,26 @@ class EdgeServer:
 
         if ENABLE_MONITORING:
             # Code (In attesa di iniziare)
-            tasks_in_cpu_queue = get_tasks_data(self.cpu_dev.queue, 'd_cpu')
-            tasks_in_net_queue = get_tasks_data(self.net_dev.queue, 'd_net')
+            tasks_in_cpu_queue = get_tasks_data(self.cpu_dev.queue, "d_cpu")
+            tasks_in_net_queue = get_tasks_data(self.net_dev.queue, "d_net")
 
             # Servizio (In esecuzione)
             # Dobbiamo considerare i task che stanno usando la risorsa in questo istante
-            tasks_in_cpu_service = get_tasks_data(self.cpu_dev.users, 'd_cpu')
-            tasks_in_net_service = get_tasks_data(self.net_dev.users, 'd_net')
+            tasks_in_cpu_service = get_tasks_data(self.cpu_dev.users, "d_cpu")
+            tasks_in_net_service = get_tasks_data(self.net_dev.users, "d_net")
 
         # --- Raccolta Dettagli Vicini (mantenuti dalla versione precedente) ---
         neighbor_data = []
         for neighbor_obj in self.get_neighbors():
             neighbor_name = neighbor_obj.name
-            neighbor_data.append({
-                "name": neighbor_name,
-                "latency_s": self.latency.get(neighbor_obj, 'N/A'),
-                "bandwidth_MBps": self.bandwidth.get(neighbor_obj, 'N/A'),
-                "elev_angle": neighbor_obj.elev_angle,
-            })
+            neighbor_data.append(
+                {
+                    "name": neighbor_name,
+                    "latency_s": self.latency.get(neighbor_obj, "N/A"),
+                    "bandwidth_MBps": self.bandwidth.get(neighbor_obj, "N/A"),
+                    "elev_angle": neighbor_obj.elev_angle,
+                }
+            )
 
         # --- Assemblaggio dello Stato Completo ---
         state = {
@@ -138,22 +152,18 @@ class EdgeServer:
             "energy_reserved_J": self.energy_reserved,
             "is_access_point": self.is_acc_point,
             "position": self.getPositionVector(globals.ist_in_conf),
-            
             # Task Completati
             "completed_tasks_count": len(self.completed_tasks),
             # Code e Task
             "queue_cpu_len": len(tasks_in_cpu_queue),  # Conteggio solo i task in attesa
             "queue_net_len": len(tasks_in_net_queue),  # Conteggio solo i task in attesa
-
             # Nuovi campi per monitoraggio
             "cpu_service_len": len(tasks_in_cpu_service),
             "net_service_len": len(tasks_in_net_service),
-
             "queue_cpu_waiting": tasks_in_cpu_queue,
             "queue_net_waiting": tasks_in_net_queue,
             "queue_cpu_service": tasks_in_cpu_service,
             "queue_net_service": tasks_in_net_service,
-
             # Vicini (dettagliati)
             "neighbors_count": len(neighbor_data),
             "neighbors_metrics": neighbor_data,
@@ -162,23 +172,42 @@ class EdgeServer:
         if ENABLE_MONITORING:
             return state
         return None
-    def record_rejected_task(self, task_id, task_type, arrival_time_system, img_size, rejection_reason, d_cpu ):
+
+    def record_rejected_task(
+        self, task_id, task_type, arrival_time_system, img_size, rejection_reason, d_cpu
+    ):
         """
         Registra un task scartato con la motivazione del rifiuto.
         """
         self.rejected_tasks.append(
-            (task_id, task_type, arrival_time_system, img_size, rejection_reason, d_cpu )
+            (task_id, task_type, arrival_time_system, img_size, rejection_reason, d_cpu)
         )
         print(f"[Task {task_id}] REJECTED on {self.name} due to: {rejection_reason}")
 
-    def task_completed(self, task_id, task_type, arrival_time_system, arrival_time_task_queue,
-                       start_time, end_time, execution_time, service_time, time_in_queue,
-                       selected_server, num_hops, lunghezza_coda, transfer_time, image_size,
-                       DeadLine, exec_after_set,
-                       eps_cpu=0.0, eps_net=0.0):
-        '''
+    def task_completed(
+        self,
+        task_id,
+        task_type,
+        arrival_time_system,
+        arrival_time_task_queue,
+        start_time,
+        end_time,
+        execution_time,
+        service_time,
+        time_in_queue,
+        selected_server,
+        num_hops,
+        lunghezza_coda,
+        transfer_time,
+        image_size,
+        DeadLine,
+        exec_after_set,
+        eps_cpu=0.0,
+        eps_net=0.0,
+    ):
+        """
         Record completed tasks, including energy metrics (CPU + NET) and task type.
-        '''
+        """
 
         # Calcola l'energia totale all'inizio della funzione per evitare l'errore
         total_energy = eps_cpu + eps_net
@@ -187,27 +216,46 @@ class EdgeServer:
             exec_after_set = True
 
         self.completed_tasks.append(
-            (task_id,  task_type, arrival_time_system, arrival_time_task_queue,
-             start_time, end_time, execution_time, service_time, time_in_queue,
-             selected_server, num_hops, lunghezza_coda,
-             transfer_time, image_size,
-             DeadLine, exec_after_set, eps_cpu, eps_net, total_energy, self.energy)
+            (
+                task_id,
+                task_type,
+                arrival_time_system,
+                arrival_time_task_queue,
+                start_time,
+                end_time,
+                execution_time,
+                service_time,
+                time_in_queue,
+                selected_server,
+                num_hops,
+                lunghezza_coda,
+                transfer_time,
+                image_size,
+                DeadLine,
+                exec_after_set,
+                eps_cpu,
+                eps_net,
+                total_energy,
+                self.energy,
+            )
         )
 
-        print(f"[Task {task_id}] Task eseguito su {self.name} {self.elev_angle} degrees | "
-              f"CPU={eps_cpu:.4f}J, NET={eps_net:.4f}J, TOTAL={total_energy:.4f}J, "
-              f"Remaining={self.energy:.2f}J")
+        print(
+            f"[Task {task_id}] Task eseguito su {self.name} {self.elev_angle} degrees | "
+            f"CPU={eps_cpu:.4f}J, NET={eps_net:.4f}J, TOTAL={total_energy:.4f}J, "
+            f"Remaining={self.energy:.2f}J"
+        )
 
     def add_neighbor(self, neighbor_server, hop_count, latency, bandwidth):
-        '''
-                Add a neighbor server with its hop count and latency.
+        """
+        Add a neighbor server with its hop count and latency.
 
-                :param neighbor_server: Neighbor server to add.
-                :param hop_count: Number of hops to reach the neighbor server.
-                :param latency: Latency to the neighbor server.
+        :param neighbor_server: Neighbor server to add.
+        :param hop_count: Number of hops to reach the neighbor server.
+        :param latency: Latency to the neighbor server.
 
-                :return: None
-                '''
+        :return: None
+        """
         self.neighbors[neighbor_server] = hop_count
         self.latency[neighbor_server] = latency
         self.bandwidth[neighbor_server] = bandwidth
@@ -227,11 +275,11 @@ class EdgeServer:
         self.bandwidth = new_bandwidth
 
     def get_neighbors(self):
-        '''
+        """
         Get neighbor servers at a distance of one hop.
 
         :return: List of neighbor servers at a distance of one hop.
-        '''
+        """
         neighbors_at_distance_one = []
 
         for neighbor, hop_count in self.neighbors.items():
@@ -244,23 +292,23 @@ class EdgeServer:
         return self.satellite
 
     def get_latency(self, neighbor_server):
-        '''
+        """
         Get latency to a specific neighbor server.
 
         :param neighbor_server: Neighbor server to get the latency for.
 
         :return: Latency to the neighbor server.
-        '''
+        """
         return self.latency.get(neighbor_server, None)
 
     def get_bandwidth(self, neighbor_server):
-        '''
+        """
         Get bandwidth to a specific neighbor server.
 
         :param neighbor_server: Neighbor server to get the bandwidth for.
 
         :return: Bandwidth to the neighbor server.
-        '''
+        """
         return self.bandwidth.get(neighbor_server, None)
 
     def __str__(self):
@@ -273,6 +321,7 @@ class EdgeServer:
         """
 
         return getSystemFromSat(self.satellite, t, True).position.km.tolist()
+
     # --------------------------------------------------
     # Gestione Energetica
     # --------------------------------------------------
@@ -292,13 +341,13 @@ class EdgeServer:
         C_sen ~ capacità CPU in cicli/s
         """
         d = execution_time
-        return d * e * (C_sen ** 3)
+        return d * e * (C_sen**3)
 
     # --------------------------------------------------
     # Waiting time (W^cpu, W^net)
     # --------------------------------------------------
 
-    def _get_min_remaining(self, resource, kind='cpu'):
+    def _get_min_remaining(self, resource, kind="cpu"):
         """
         Ritorna il tempo minimo residuo tra i task in servizio (tempo fino al primo rilascio).
         Se ci sono slot liberi, ritorna 0.0.
@@ -307,36 +356,35 @@ class EdgeServer:
         if len(resource.users) < resource.capacity:
             return 0.0
 
-        min_remaining = float('inf')
+        min_remaining = float("inf")
         for user in resource.users:
-            if hasattr(user, 'task_data'):
+            if hasattr(user, "task_data"):
                 td = user.task_data
-                if kind == 'cpu':
-                    d = getattr(td, 'd_cpu', None)
-                    start = getattr(td, 'start_time_cpu', None)
-                    legacy_busy_until = getattr(self, 'cpu_busy_until', None)
+                if kind == "cpu":
+                    d = getattr(td, "d_cpu", None)
+                    start = getattr(td, "start_time_cpu", None)
+                    legacy_busy_until = getattr(self, "cpu_busy_until", None)
                 else:
-                    d = getattr(td, 'd_net', None)
-                    start = getattr(td, 'start_time_net', None)
-                    legacy_busy_until = getattr(self, 'net_busy_until', None)
+                    d = getattr(td, "d_net", None)
+                    start = getattr(td, "start_time_net", None)
+                    legacy_busy_until = getattr(self, "net_busy_until", None)
 
                 if d is None:
                     continue
 
                 if start is not None:
                     remaining = max(0.0, d - (now - start))
+                # fallback su busy_until se disponibile, altrimenti assumiamo d come upper bound
+                elif legacy_busy_until is not None:
+                    remaining = max(0.0, legacy_busy_until - now)
                 else:
-                    # fallback su busy_until se disponibile, altrimenti assumiamo d come upper bound
-                    if legacy_busy_until is not None:
-                        remaining = max(0.0, legacy_busy_until - now)
-                    else:
-                        remaining = d
+                    remaining = d
 
                 min_remaining = min(min_remaining, remaining)
 
-        return min_remaining if min_remaining != float('inf') else 0.0
+        return min_remaining if min_remaining != float("inf") else 0.0
 
-    def _get_running_remaining_total(self, resource, kind='cpu'):
+    def _get_running_remaining_total(self, resource, kind="cpu"):
         """
         Somma del tempo residuo dei task attualmente in esecuzione (tutti i server).
         Serve per calcolare il lavoro totale in corso.
@@ -344,27 +392,26 @@ class EdgeServer:
         now = self.env.now
         running_sum = 0.0
         for user in resource.users:
-            if hasattr(user, 'task_data'):
+            if hasattr(user, "task_data"):
                 td = user.task_data
-                if kind == 'cpu':
-                    d = getattr(td, 'd_cpu', None)
-                    start = getattr(td, 'start_time_cpu', None)
-                    legacy_busy_until = getattr(self, 'cpu_busy_until', None)
+                if kind == "cpu":
+                    d = getattr(td, "d_cpu", None)
+                    start = getattr(td, "start_time_cpu", None)
+                    legacy_busy_until = getattr(self, "cpu_busy_until", None)
                 else:
-                    d = getattr(td, 'd_net', None)
-                    start = getattr(td, 'start_time_net', None)
-                    legacy_busy_until = getattr(self, 'net_busy_until', None)
+                    d = getattr(td, "d_net", None)
+                    start = getattr(td, "start_time_net", None)
+                    legacy_busy_until = getattr(self, "net_busy_until", None)
 
                 if d is None:
                     continue
 
                 if start is not None:
                     remaining = max(0.0, d - (now - start))
+                elif legacy_busy_until is not None:
+                    remaining = max(0.0, legacy_busy_until - now)
                 else:
-                    if legacy_busy_until is not None:
-                        remaining = max(0.0, legacy_busy_until - now)
-                    else:
-                        remaining = 0.5 * d  # fallback conservativo
+                    remaining = 0.5 * d  # fallback conservativo
 
                 running_sum += remaining
 
@@ -378,19 +425,19 @@ class EdgeServer:
         """
 
         # 1. Calcola la somma dei d_cpu di tutti i task attualmente in coda
-        queue_sum = self._get_queue_demand_sum(self.cpu_dev.queue, kind='cpu')
+        queue_sum = self._get_queue_demand_sum(self.cpu_dev.queue, kind="cpu")
 
         # 2. Ottiene il tempo residuo minimo di esecuzione del task attualmente servito.
         #    Questo è il tempo che manca al completamento del task in servizio che ha la domanda minima.
         #    Se la CPU è libera, sarà 0.0.
-        min_rem = self._get_min_remaining(self.cpu_dev, kind='cpu')
+        min_rem = self._get_min_remaining(self.cpu_dev, kind="cpu")
 
         # 3. Ottiene la somma del tempo residuo di tutti i task attualmente in servizio.
         #    Questo include il tempo del task che definisce min_rem più gli altri task in servizio.
-        running_total = self._get_running_remaining_total(self.cpu_dev, kind='cpu')
+        running_total = self._get_running_remaining_total(self.cpu_dev, kind="cpu")
 
         # 4. Determina la capacità del server (numero di CPU)
-        capacity = max(1, getattr(self, '_cpu_capacity', 1))
+        capacity = max(1, getattr(self, "_cpu_capacity", 1))
 
         # 5. Calcola il lavoro totale da completare prima che il nuovo task sia servito.
         #    (Lavoro residuo sui task in esecuzione + Lavoro dei task in attesa)
@@ -417,16 +464,16 @@ class EdgeServer:
         """
 
         # 1. Calcola la somma dei d_net di tutti i task attualmente in coda
-        queue_sum = self._get_queue_demand_sum(self.net_dev.queue, kind='net')
+        queue_sum = self._get_queue_demand_sum(self.net_dev.queue, kind="net")
 
         # 2. Ottiene il tempo residuo minimo di esecuzione del task attualmente servito
-        min_rem = self._get_min_remaining(self.net_dev, kind='net')
+        min_rem = self._get_min_remaining(self.net_dev, kind="net")
 
         # 3. Ottiene la somma del tempo residuo di tutti i task attualmente in servizio
-        running_total = self._get_running_remaining_total(self.net_dev, kind='net')
+        running_total = self._get_running_remaining_total(self.net_dev, kind="net")
 
         # 4. Determina la capacità del server di rete (di solito 1)
-        capacity = max(1, getattr(self, '_net_capacity', 1))
+        capacity = max(1, getattr(self, "_net_capacity", 1))
 
         # 5. Calcola il lavoro totale da completare prima che il nuovo task sia servito.
         work_tot = running_total + queue_sum
@@ -440,15 +487,15 @@ class EdgeServer:
         #    (tempo di completamento del task più vicino) + (tempo per processare il lavoro restante)
         return min_rem + (work_after_first / capacity)
 
-    def _get_queue_demand_sum(self, simpy_resource_queue, kind='cpu'):
+    def _get_queue_demand_sum(self, simpy_resource_queue, kind="cpu"):
         total_demand = 0.0
         for req in simpy_resource_queue:
-            if hasattr(req, 'task_data'):
+            if hasattr(req, "task_data"):
                 task_obj = req.task_data
-                if kind == 'cpu':
-                    total_demand += getattr(task_obj, 'd_cpu', 0.0)
+                if kind == "cpu":
+                    total_demand += getattr(task_obj, "d_cpu", 0.0)
                 else:
-                    total_demand += getattr(task_obj, 'd_net', 0.0)
+                    total_demand += getattr(task_obj, "d_net", 0.0)
         return total_demand
 
     # --------------------------------------------------
@@ -460,7 +507,9 @@ class EdgeServer:
         ranker_neighbors = []
 
         for server in self.neighbors:
-            neighbor_distance = get_pos_proximity(dest_pos, server.getPositionVector(globals.ist_in_conf))
+            neighbor_distance = get_pos_proximity(
+                dest_pos, server.getPositionVector(globals.ist_in_conf)
+            )
             t = (server, neighbor_distance, server.is_acc_point)
             ranker_neighbors.append(t)
 
@@ -473,7 +522,7 @@ class EdgeServer:
                 break
 
         if best_server:
-            yield from sendTask(env, task, self, best_server, 'GREEDY')
+            yield from sendTask(env, task, self, best_server, "GREEDY")
 
     def deliver_to_Observer(self, env, mode, task):
         print(f"[MODE: {mode}]")
@@ -484,19 +533,20 @@ class EdgeServer:
     def forward_packet(self, env):
         if len(self.neighbors) > 0:
             for task in self.tasks:
-
                 if not task.arrived:
-
                     if config["AP_routing_bidirectional"]:
                         # Bidirezionale, mandiamo il task verso gli access Point
                         if self.is_acc_point:
-                            yield from self.deliver_to_Observer(env, 'BIDIRECTIONAL', task)
+                            yield from self.deliver_to_Observer(
+                                env, "BIDIRECTIONAL", task
+                            )
                             continue
-                    else:
-                        # Controllo che il satellite sia nella Dome
-                        if self.elev_angle >= 40:
-                            yield from self.deliver_to_Observer(env, 'MONODIRECTIONAL', task)
-                            continue
+                    # Controllo che il satellite sia nella Dome
+                    elif self.elev_angle >= 40:
+                        yield from self.deliver_to_Observer(
+                            env, "MONODIRECTIONAL", task
+                        )
+                        continue
 
                     # ! Algorithm
                     max_neighbor = None
@@ -506,16 +556,18 @@ class EdgeServer:
                                 self.ogm_table[task.dest_node], self.neighbors, task
                             )
                         else:
-                            print(f"[{task.id}] {task.dest_node} Route temporaneamente Sconosciuta")                   
+                            print(
+                                f"[{task.id}] {task.dest_node} Route temporaneamente Sconosciuta"
+                            )
                     if BATMAN and GREEDY:
                         if max_neighbor:
-                            yield from sendTask(env, task, self, max_neighbor, 'BATMAN')
+                            yield from sendTask(env, task, self, max_neighbor, "BATMAN")
                         else:
                             yield from self.greedy_approach(env, task)
 
                     elif BATMAN:
                         if max_neighbor:
-                            yield from sendTask(env, task, self, max_neighbor, 'BATMAN')
+                            yield from sendTask(env, task, self, max_neighbor, "BATMAN")
 
                     elif GREEDY:
                         yield from self.greedy_approach(env, task)
@@ -524,10 +576,18 @@ class EdgeServer:
         # print(f"{self.name} NON HA PIù VICINI AI QUALI TRASMETTERE elev: {self.elev_angle}°")
         # print("Task IDs:", [task.id for task in self.tasks])
 
-    def get_selection_score(self, task_type, d_cpu, d_net, D_r,
-                            energy_budget_max=1.0,
-                            file_size_bytes=None, bandwidth_Bps=None,
-                            w_e=None, w_R=None):
+    def get_selection_score(
+        self,
+        task_type,
+        d_cpu,
+        d_net,
+        D_r,
+        energy_budget_max=1.0,
+        file_size_bytes=None,
+        bandwidth_Bps=None,
+        w_e=None,
+        w_R=None,
+    ):
         """
         Calcola lo score.
         - d_cpu: tempo CPU richiesto (s)
@@ -547,21 +607,26 @@ class EdgeServer:
         R_predicted = Wc + d_cpu + Wn + d_net
 
         # 2) stima energia CPU (richiede C_sen)
-        C_sen = getattr(self, 'C_sen', globals.rnd.uniform(self.C_sen_min, self.C_sen_max))
+        C_sen = getattr(
+            self, "C_sen", globals.rnd.uniform(self.C_sen_min, self.C_sen_max)
+        )
 
-
-        eps_cpu = self.compute_execution_energy(d_cpu, C_sen, e=config.get("energy_coefficient", 5e-26))
+        eps_cpu = self.compute_execution_energy(
+            d_cpu, C_sen, e=config.get("energy_coefficient", 5e-26)
+        )
 
         # 3) stima energia NET: richiede file_size_bytes e bandwidth_Bps
         if file_size_bytes is None or bandwidth_Bps is None:
             # se non forniti, cerca di ricavarli (o metti eps_net=0 come fallback)
             eps_net = 0.0
         else:
-            eps_net = self.compute_routing_energy(file_size_bytes, bandwidth_Bps, config.get("Ptrasm", 1.0))
+            eps_net = self.compute_routing_energy(
+                file_size_bytes, bandwidth_Bps, config.get("Ptrasm", 1.0)
+            )
 
         # 4) verifica vincoli (deadline e energia disponibile)
         if R_predicted > D_r or (eps_cpu + eps_net) > self.energy:
-            return -float('inf')  # non accettabile
+            return -float("inf")  # non accettabile
 
         # 5) normalizzazione
         # Normalizziamo B_i rispetto a energy_budget_max
@@ -586,6 +651,7 @@ class EdgeServer:
         # 6) score pesato: vogliamo massimizzare beneficio (B_normalized) e minimizzare ritardo (W_norm)
         score = w_e * B_normalized - w_R * W_norm
         return score
+
 
 def find_OGM_intersection(ogm_table, neighbors, task):
     """
@@ -617,10 +683,10 @@ def find_OGM_intersection(ogm_table, neighbors, task):
     # Trova il vicino con il valore OGM più alto nell'intersezione.
     max_neighbor, max_value = None, None
     if intersection:  # Evita ValueError se intersection è vuoto
-        max_neighbor, max_value = max(
-            intersection.items(), key=lambda item: item[1])
+        max_neighbor, max_value = max(intersection.items(), key=lambda item: item[1])
 
     return max_neighbor, max_value
+
 
 def get_pos_proximity(pos1, pos2):
     """
@@ -635,7 +701,8 @@ def get_pos_proximity(pos1, pos2):
     x2, y2, z2 = pos2
 
     # Calculate the Euclidean distance
-    return sqrt((x2 - x1)**2 + (y2 - y1)**2 + (z2 - z1)**2)
+    return sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2 + (z2 - z1) ** 2)
+
 
 def build_task_csv_path(folder, at, cpu):
     csv_routing_task = ""

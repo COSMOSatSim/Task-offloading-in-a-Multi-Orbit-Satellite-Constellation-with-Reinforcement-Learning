@@ -17,14 +17,16 @@ This module provides:
    - `format_mb`: formats memory values (MB/GB) for display purposes.
 """
 
-import globals
+import sys
 from collections import OrderedDict
+
 from skyfield.api import wgs84
 from skyfield.toposlib import GeographicPosition
-import sys
-import json5
+
+import globals
 
 config = globals.config
+
 
 def format_mb(mb_value):
     """
@@ -38,10 +40,12 @@ def format_mb(mb_value):
         return f"{gb_value:.2f} GB"
     return f"{mb_value:.2f} MB"
 
+
 class ObserverMeta(type):
     """
     Singleton instance of an Observer
     """
+
     _instances = {}
 
     def __call__(cls, *args, **kwargs):
@@ -50,74 +54,78 @@ class ObserverMeta(type):
             instance = super().__call__(*args, **kwargs)
             cls._instances[cls] = instance
         return cls._instances[cls]
-    
+
 
 class Observer_Temp:
     """
     OGGETTO TEMPORANEO.
     Rappresenta l'osservatore nella simulazione, o meglio, colui che genera i task e riceve i risultati.
     """
+
     def __init__(self, loc_name: str, position: GeographicPosition):
-        
-        self.position = position    # Posizione dell'observers
-        self.name = 'OBS'           
-        self.location_name =  loc_name
+
+        self.position = position  # Posizione dell'observers
+        self.name = "OBS"
+        self.location_name = loc_name
 
     def __str__(self):
-        return f"Observer(name={self.name}, location_name={self.location_name}, position={self.position})"  
+        return f"Observer(name={self.name}, location_name={self.location_name}, position={self.position})"
 
 
-
-class Observer(metaclass = ObserverMeta):
+class Observer(metaclass=ObserverMeta):
     def __init__(self, env, pos):
-        
-        self.env = env
-        self.position = pos     # Posizione dell'observers
 
-        self.name = 'OBS' 
+        self.env = env
+        self.position = pos  # Posizione dell'observers
+
+        self.name = "OBS"
         self.is_acc_point = False
-        
+
         self.tasks = []
         self.arrived_tasks = []
         self.OGMs_position = {}
-        self.ogm_sequence = 0               # Contatore OGM emessi
-        self.OGMs = []                      # OGM to process
-        self.OGMs_NP = []                   # OGM recived and Not-Processed
-        self.ogm_table = {}                 # OGMs Table {'originator': [ 'neighbor': 'count']
-        self.OGMs_History = OrderedDict()   # Lista OGM visionati in passato
+        self.ogm_sequence = 0  # Contatore OGM emessi
+        self.OGMs = []  # OGM to process
+        self.OGMs_NP = []  # OGM recived and Not-Processed
+        self.ogm_table = {}  # OGMs Table {'originator': [ 'neighbor': 'count']
+        self.OGMs_History = OrderedDict()  # Lista OGM visionati in passato
 
-        self.packets = []           # Lista di pacchetti da smaltire
-        self.packets_seq = 0        # contatore pacchetti spediti
+        self.packets = []  # Lista di pacchetti da smaltire
+        self.packets_seq = 0  # contatore pacchetti spediti
         self.pkt_history = []
 
-    
-    def getLocation(self, altitude = config["sphere_altitude_km"] ,location = config["simulation_location"]):
+    def getLocation(
+        self,
+        altitude=config["sphere_altitude_km"],
+        location=config["simulation_location"],
+    ):
         if location in config["locations"]:
             lat = config["locations"][location]["lat"]
             lon = config["locations"][location]["lon"]
-            #print(f"User Location: {location} ({lat},{lon}) With Altitude ")
+            # print(f"User Location: {location} ({lat},{lon}) With Altitude ")
 
             return wgs84.latlon(lat, lon, altitude)
-        else:
-                sys.exit(f"Errore: The User Position '{location}' not found in the config file.") 
-    
+        sys.exit(
+            f"Errore: The User Position '{location}' not found in the config file."
+        )
+
     def getPositionVector(self, t):
         """
         Return a 3D position vector [x,y,z] in km at time t
         :param t: skyfield time object
         :return: list of [x, y, z] in km
         """
-        return self.getLocation(altitude = 0).at(t).position.km.tolist()
-    
+        return self.getLocation(altitude=0).at(t).position.km.tolist()
 
     def print_task_summary(self):
         """
         Stamp a summary table of tasks arrived at the observer.
         """
         print(f"TASK ARRIVATI CON SUCCESSO ALL'OBS: {len(self.tasks)}:\n")
-        print(" id     | weight        | resolution    | Start Routing (s) | End Routing (s) | duration      | hop |")
+        print(
+            " id     | weight        | resolution    | Start Routing (s) | End Routing (s) | duration      | hop |"
+        )
         for task in self.tasks:
-
             initTime = round(task.routingInitTime, 2)
             if task.routingEndTime is None:
                 endTime = "N/A"
@@ -127,5 +135,6 @@ class Observer(metaclass = ObserverMeta):
                 duration = round(task.routingEndTime - task.routingInitTime, 2)
 
             print(
-                f" {task.id:<6} | {format_mb(task.weight):<13} | {task.task_type:<23} | {initTime:<17} | {endTime:<15} | {duration:<13} | {task.hop:<3} |")
+                f" {task.id:<6} | {format_mb(task.weight):<13} | {task.task_type:<23} | {initTime:<17} | {endTime:<15} | {duration:<13} | {task.hop:<3} |"
+            )
         print()  # Riga vuota alla fine per separare dall'output successivo

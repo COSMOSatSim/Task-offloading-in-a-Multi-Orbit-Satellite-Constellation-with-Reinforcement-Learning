@@ -7,20 +7,18 @@ data, computing satellite proximities, and filtering satellites based on
 visibility and access point criteria.
 """
 
-import json5
-from math import sqrt
-import math
-import numpy as np
+import sys
 from datetime import timedelta
+from math import sqrt
 
-from skyfield.api import load, EarthSatellite, wgs84
+import numpy as np
+from skyfield.api import EarthSatellite, load, wgs84
 from skyfield.timelib import Time
 from skyfield.toposlib import GeographicPosition
 
-from Satellite import Satellite
-import sys
-from enums import AccPointMode, Topology, tle_data
 import globals
+from enums import AccPointMode, Topology, tle_data
+from Satellite import Satellite
 from utils import colorize
 
 # Leggi il file di configurazione JSON
@@ -33,13 +31,13 @@ time_now = ts.now()
 # reading TLE DATA from File
 def loadTLEFromFile(filename):
     try:
-        with open(filename, "r") as file:
+        with open(filename) as file:
             tle_data = file.read().splitlines()
         return tle_data
     except FileNotFoundError:
         print(colorize(f"[TLE] Il file {filename} non è stato trovato.", "red"))
         return None
-    except IOError as e:
+    except OSError as e:
         print(colorize(f"[TLE] Errore nella lettura del file: {e}", "red"))
         return None
 
@@ -104,10 +102,9 @@ def getObserverObj(location=config["simulation_location"]):
         lat = config["locations"][location]["lat"]
         lon = config["locations"][location]["lon"]
         return wgs84.latlon(lat, lon)
-    else:
-        sys.exit(
-            f"Errore: The User Position '{location}' not found in the config file."
-        )
+    sys.exit(
+        f"Errore: The User Position '{location}' not found in the config file."
+    )
 
 
 OBSERVER = getObserverObj()
@@ -128,11 +125,11 @@ def getSystemFromSat(satellite, time, Geocentric=False):
     """
     if Geocentric:  # Satellite Position from the Center of Earth
         return satellite.at(time)  # return geocentric system
-    else:  # Satellite Position from the Observer Position
-        difference = (
-            satellite - OBSERVER
-        )  # Calculate the difference between the satellite's position and the observer's position to get the topocentric reference system
-        return difference.at(time)  # return topocentric system
+    # Satellite Position from the Observer Position
+    difference = (
+        satellite - OBSERVER
+    )  # Calculate the difference between the satellite's position and the observer's position to get the topocentric reference system
+    return difference.at(time)  # return topocentric system
 
 
 def get_pos_proximity(pos1, pos2):
@@ -286,7 +283,6 @@ def getAllSatOnPoint(
 
     # Determino Access Points
     for sat in sat_sort_dome:
-
         # Decido se eseguire il filtro o meno
         if ap_mode == AccPointMode.BASE:
             can_take = counter < num_acc_point
@@ -314,7 +310,7 @@ def getAllSatOnLine(
     Phi_max: int = config["Phi_max"],
     Buffer_zone: int = config["Phi_buffer"],
     ap_mode_a: AccPointMode = AccPointMode.BASE,
-    num_acc_point_A: int = config["access_point"]
+    num_acc_point_A: int = config["access_point"],
 ) -> Topology:
     """
     This function return all satellites between a given point A,
@@ -322,12 +318,12 @@ def getAllSatOnLine(
     It use the TLE data to find all satellites in the line of sight between A and B,
     including the dome/buffer zone exactly above A and B.
     """
-    corridor_rad = np.radians(corridor_deg)  
-    BZED = Phi_max - Buffer_zone 
-    BZED_rad = np.radians(BZED) # Convertito una volta sola fuori dal ciclo
-    
-    sat_on_line = [] 
-    
+    corridor_rad = np.radians(corridor_deg)
+    BZED = Phi_max - Buffer_zone
+    BZED_rad = np.radians(BZED)  # Convertito una volta sola fuori dal ciclo
+
+    sat_on_line = []
+
     # 1. Calcolo vettori osservatori (Geocentrici)
     vA_km = pos_A.at(t).position.km
     vB_km = pos_B.at(t).position.km
@@ -338,25 +334,34 @@ def getAllSatOnLine(
 
     # Gestione caso A = B
     if np.linalg.norm(vA - vB) < 1e-7:
-        print(colorize("[DEBUG] A e B sono uguali. Utilizzare la funzione su punto singolo.", "yellow"))
+        print(
+            colorize(
+                "[DEBUG] A e B sono uguali. Utilizzare la funzione su punto singolo.",
+                "yellow",
+            )
+        )
         # Inserisci qui la logica di fallback se serve
-        pass
 
     else:
         # 2. Costruzione del piano del corridoio
-        cross_prod = np.cross(vA, vB) 
-        norm = np.linalg.norm(cross_prod) 
+        cross_prod = np.cross(vA, vB)
+        norm = np.linalg.norm(cross_prod)
 
         # Caso limite: A e B opposti
         if norm < 1e-7:
-            v_ref = np.array([0, 0, 1]) 
+            v_ref = np.array([0, 0, 1])
             if np.linalg.norm(np.cross(vA, v_ref)) < 1e-7:
                 v_ref = np.array([1, 0, 0])
             cross_prod = np.cross(vA, v_ref)
             norm = np.linalg.norm(cross_prod)
 
             if norm < 1e-7:
-                sys.exit(colorize("[ERROR]: Non è possibile definire un piano per A e B !!! Verifica i dati di input. ", "red"))
+                sys.exit(
+                    colorize(
+                        "[ERROR]: Non è possibile definire un piano per A e B !!! Verifica i dati di input. ",
+                        "red",
+                    )
+                )
 
         # Vettore normale del piano e "Muri"
         n = cross_prod / norm
@@ -371,8 +376,8 @@ def getAllSatOnLine(
 
             # Creazione satellite e calcolo posizione orbitale (LA PARTE PIÙ PESANTE, FATTA UNA VOLTA SOLA)
             satellite = EarthSatellite(line1, line2, name, ts)
-            vP_km = satellite.at(t).position.km  
-            vP = vP_km / np.linalg.norm(vP_km)  
+            vP_km = satellite.at(t).position.km
+            vP = vP_km / np.linalg.norm(vP_km)
 
             # --- FASE 1: Verifica Corridoio Centrale ---
             # Angolo rispetto al piano centrale
@@ -394,38 +399,55 @@ def getAllSatOnLine(
 
             # --- UNIONE LOGICA ---
             # È valido se si trova nel corridoio OPPURE sopra l'orizzonte BZED di A OPPURE di B
-            if (in_corridor_inf and between_walls) or (alt_A_rad > BZED_rad) or (alt_B_rad > BZED_rad):
-                # ! : controlla 
+            if (
+                (in_corridor_inf and between_walls)
+                or (alt_A_rad > BZED_rad)
+                or (alt_B_rad > BZED_rad)
+            ):
+                # ! : controlla
                 # TODO : CONTROLLA CHE QUESTA SEZIONE SIA GIUSTA E FAI IL COMMIT
-                sat_on_line.append(Satellite(satellite, np.linalg.norm(vP_km - vA_km), (name, line1, line2), False))
-        
+                sat_on_line.append(
+                    Satellite(
+                        satellite,
+                        np.linalg.norm(vP_km - vA_km),
+                        (name, line1, line2),
+                        False,
+                    )
+                )
+
         # Sorting Satellite by distance from A
-        sat_on_line.sort(key=lambda sat: np.linalg.norm(sat.satellite.at(t).position.km - vA_km))  
-        
-        
+        sat_on_line.sort(
+            key=lambda sat: np.linalg.norm(sat.satellite.at(t).position.km - vA_km)
+        )
+
         if num_acc_point_A > len(sat_on_line):
-            num_acc_point_A = len(sat_on_line)//2 # Non ci sono abbastanza satelliti da usare come AP
-            print(colorize(f"WARNING: Not enough satellites to satisfy the request. The number of access points has been set to {num_acc_point_A}.", "orange"))
-        
-        
-        counter = 0 # Contatore degli access Point
+            num_acc_point_A = (
+                len(sat_on_line) // 2
+            )  # Non ci sono abbastanza satelliti da usare come AP
+            print(
+                colorize(
+                    f"WARNING: Not enough satellites to satisfy the request. The number of access points has been set to {num_acc_point_A}.",
+                    "orange",
+                )
+            )
+
+        counter = 0  # Contatore degli access Point
         # Determino Access Points
         for sat in sat_on_line:
-            
             if counter >= num_acc_point_A:
                 # Ho tutti gli AP di A, posso uscire
                 break
-            
+
             # Check della modalità
             if ap_mode_a == AccPointMode.BASE:
                 can_take = counter < num_acc_point_A
             elif ap_mode_a == AccPointMode.OPTIMAL:
                 can_take = counter < num_acc_point_A and filterSatellitesInView(sat, t)
-            
+
             if can_take:
                 sat.is_acc_point = True
                 counter += 1
-                
+
         return sat_on_line
 
 
@@ -508,7 +530,6 @@ def getAllSatOnMe(
             sat.is_acc_point = True
             counter += 1
 
-
     return sat_sort_dome, sat_sort_buff
 
 
@@ -524,7 +545,7 @@ def compute_distances_from_target_satellite(sat, closerSatellite_Sorted, t):
     """
 
     vector_Sat_Topology = []
-    for i in range(0, len(closerSatellite_Sorted)):
+    for i in range(len(closerSatellite_Sorted)):
         if are_satellites_equal(sat.satellite, closerSatellite_Sorted[i].satellite):
             pass
         else:
@@ -620,7 +641,6 @@ def classifySat_BufferZone(buffer_satellites, time=time_now):
 
         for ti, event in zip(t, events):
             if event == 1:  # Max Alt
-
                 syst = getSystemFromSat(s[0], time=time)  # reference system
                 alt, az, distance = syst.altaz()
 

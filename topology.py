@@ -7,36 +7,37 @@ utilities for computing distances, managing satellite events, and updating
 the network topology dynamically during the simulation.
 """
 
+import json
 import sys
-import globals
-import json, json5
 import threading
+from datetime import UTC, datetime, timedelta
+
+import numpy as np
 from skyfield.api import EarthSatellite, load
 from skyfield.timelib import Time
 from skyfield.toposlib import GeographicPosition
+
+import globals
 from EdgeServer import EdgeServer
-from enums import AccPointMode
+from enums import AccPointMode, GenConfigsOutput, tle_data
+from routing_Manager import manage_ogm_test, saveInfoInFile
 from user_based_topology import (
     OBSERVER,
-    get_orbit_proximity,
-    get_current_time,
-    getLatency,
+    advance_time,
     are_satellites_equal,
-    getAllSatOnMe,
-    getAllSatOnLine,
     compute_distances_from_target_satellite,
     create_satellite_Identity_card,
-    advance_time,
+    get_current_time,
+    get_orbit_proximity,
+    getAllSatOnLine,
+    getAllSatOnMe,
+    getLatency,
     ts,
 )
-from datetime import datetime, timedelta, timezone
-from routing_Manager import print_dict, manage_ogm_test, saveInfoInFile
-from enums import AccPointMode, GenConfigsOutput, tle_data, Topology
 from utils import colorize
-import numpy as np
 
 # Converti il tempo in UTC e formatta
-time_top = datetime.now(timezone.utc)  # O il tuo oggetto datetime
+time_top = datetime.now(UTC)  # O il tuo oggetto datetime
 
 # Leggi il file di configurazione JSON
 config = globals.config
@@ -57,7 +58,7 @@ def compute_distances_from_target_sw(sat, closerServer_Sorted, t):
     """
 
     vector_Sat_Topology = []
-    for i in range(0, len(closerServer_Sorted)):
+    for i in range(len(closerServer_Sorted)):
         if are_satellites_equal(sat.satellite, closerServer_Sorted[i].satellite):
             pass
         else:
@@ -88,7 +89,7 @@ def create_topology_dome(env, time=get_current_time()):
     tmp_sat = satellites_dome + satellites_buffer
 
     # Access Point Edge Servers
-    for k in range(0, num_AP):
+    for k in range(num_AP):
         server_id = f"{acc_point[k][0].name}"
         edge_server = EdgeServer(env, server_id, acc_point[k][0])
         edge_servers.append(edge_server)
@@ -98,7 +99,7 @@ def create_topology_dome(env, time=get_current_time()):
     )  # Salvo i nuovi access point globali
 
     # Tutti i satelliti nella cupola
-    for i in range(0, num_sat_dome + num_sat_buffer):
+    for i in range(num_sat_dome + num_sat_buffer):
         server_id = f"{tmp_sat[i][0].name}"
         edge_server = EdgeServer(env, server_id, tmp_sat[i][0])
         edge_servers.append(edge_server)
@@ -156,13 +157,11 @@ def find_satellite_events(satellite, t0):
             "time_until_set_seconds": None,
         }
     else:
-
         if (
             not time[0] < t0 < time[2]
         ):  # If the satellite is not in the dome then its life is not defined
             time_until_set = 0
         else:  # The satellite is in the dome
-
             time_until_set = timedelta(seconds=(time[2] - t0) * 86400).seconds
         life = {
             "AOS": time[0].utc_strftime(),  # Acquisition of the Satellite (AOS)
@@ -213,7 +212,7 @@ def load_saved_configuration(mode: AccPointMode) -> GenConfigsOutput:
     print(colorize(f"[LOAD] Caricamento configurazione <{mode}>...", "yellow"))
 
     try:
-        with open(path, "r") as f:
+        with open(path) as f:
             configuration = json.load(f)
     except Exception as e:
         sys.exit(
@@ -245,12 +244,12 @@ def build_configurations(
 
 
 def genConfigs_dome(
-    t0:Time,
-    interval:int,
-    num_configs:int,
-    tle_data:tle_data,
+    t0: Time,
+    interval: int,
+    num_configs: int,
+    tle_data: tle_data,
     json_path: str,
-    mode: AccPointMode
+    mode: AccPointMode,
 ) -> GenConfigsOutput:
     """
     Generates a list of configurations over a specified time period.
@@ -272,13 +271,12 @@ def genConfigs_dome(
         print_progress_bar(step_index, num_configs, 40)
 
         configuration = []
-        
+
         dome, sat_sort_buff = getAllSatOnMe(t, tle_data, mode)
         topology = dome + sat_sort_buff
 
         # Gestione della serializzabilità
         for current_server in topology:
-
             neighbors = compute_distances_from_target_satellite(
                 current_server, topology, t
             )  # Compute distances to neighbors
@@ -320,13 +318,15 @@ def genConfigs_dome(
             # noinspection PyTypeChecker
             json.dump(output, f, indent=4)
         print("File saved successfully!")
-    except IOError as e:
+    except OSError as e:
         print(f"Error saving configuration file: {e}")
 
     return output
 
 
-def build_topology_network(satellites, t, max_range=config["Laser_Communication_Range"]):
+def build_topology_network(
+    satellites, t, max_range=config["Laser_Communication_Range"]
+):
     """
     Funzione che costruisce la topologia di rete basata sui satelliti forniti e sul tempo t.
     Args:
@@ -355,14 +355,14 @@ def build_topology_network(satellites, t, max_range=config["Laser_Communication_
     for i in range(num_sats):
         neighbors = []
         for j in range(num_sats):
-            if i == j: 
-                continue # Salto me stesso
-            
+            if i == j:
+                continue  # Salto me stesso
+
             dist = dist_matrix[i, j]
             if dist < max_range:
-                latency = getLatency(dist) # Usa la tua funzione esistente
+                latency = getLatency(dist)  # Usa la tua funzione esistente
                 neighbors.append((names[j], float(dist), float(latency)))
-        
+
         # Ordiniamo i vicini del satellite 'i' per distanza
         neighbors.sort(key=lambda x: x[1])
         topology_map[names[i]] = neighbors
@@ -370,23 +370,22 @@ def build_topology_network(satellites, t, max_range=config["Laser_Communication_
     return topology_map
 
 
-
 def genConfigs_line(
-    t0:Time,
-    interval:int,
-    num_configs:int,
-    tle_data:tle_data,
+    t0: Time,
+    interval: int,
+    num_configs: int,
+    tle_data: tle_data,
     json_path: str,
     mode: AccPointMode,
     pos_A: GeographicPosition,
-    pos_B: GeographicPosition
-    ) -> GenConfigsOutput:
+    pos_B: GeographicPosition,
+) -> GenConfigsOutput:
     """
     Questa funzione costruisce configurazioni dati due punti A e B.
     Crea 'num_configs' configurazioni ogni 'interval' di tempo a partire dal
     momento 't0'. Usa 'tle_data' per sapere la posizione dei satelliti.
     Salva tutto nel file json in 'json_path'.
-    
+
     Args:
         t0 (Time): Initial time for generating configurations.
         interval (int): Time interval (in seconds) between each configuration.
@@ -399,30 +398,37 @@ def genConfigs_line(
     Returns:
         GenConfigsOutput: An object containing the generated configurations and related metadata.
     """
-    t, configs = t0, [] # Initialize time and configuration list
-    totSecs = num_configs * interval # Total duration in seconds
-    
+    t, configs = t0, []  # Initialize time and configuration list
+    totSecs = num_configs * interval  # Total duration in seconds
+
     print(colorize(f"[{mode}] Generazione Configurazioni:", "yellow"))
     for elapsed_time in range(0, totSecs, interval):
         step_index = elapsed_time // interval + 1
-        print_progress_bar(step_index, num_configs, 40) # print progeess bar
-        
-        line_conf = [] # Initialize configuration for the current time step
-        
-        line = getAllSatOnLine(t, tle_data, pos_A, pos_B, ap_mode_a=mode) # Get satellites in line between pos_A and pos_B
-        line_map = build_topology_network(line, t) # Build the Network for the satellites in line
-        
+        print_progress_bar(step_index, num_configs, 40)  # print progeess bar
+
+        line_conf = []  # Initialize configuration for the current time step
+
+        line = getAllSatOnLine(
+            t, tle_data, pos_A, pos_B, ap_mode_a=mode
+        )  # Get satellites in line between pos_A and pos_B
+        line_map = build_topology_network(
+            line, t
+        )  # Build the Network for the satellites in line
+
         for satellite in line:
             # Get neighbors for all satellites in line
             neighbors_info = line_map.get(satellite.name, [])
-            #TODO : Abbiamo escluso per il momento il calcolo della vita "AOS, Max-El...""
+            # TODO : Abbiamo escluso per il momento il calcolo della vita "AOS, Max-El...""
             info_sat = create_satellite_Identity_card(
-                satellite, None, neighbors_info, t, satellite.is_acc_point, line_setup=True
+                satellite,
+                None,
+                neighbors_info,
+                t,
+                satellite.is_acc_point,
+                line_setup=True,
             )
             print(info_sat)
             sys.exit(colorize("STOP TEST", "red"))
-            
-    pass
 
 
 def build_EdgeServer_from_config(env, configuration, ogm_tables=None):
@@ -471,7 +477,6 @@ def build_EdgeServer_from_config(env, configuration, ogm_tables=None):
 
 def periodic_recall_Topology_monitor(env, data_configurations, OGMs_tables):
     while True:
-
         print("-" * 70)
         print(
             f"\t||TIME IN SIMULATION : (seconds:{env.now}) (minutes: {env.now // 60}) ||\n"
@@ -527,14 +532,13 @@ def distribute_ogm(env, data_configuration, config_riempimento):
             at += timedelta(seconds=time_section)
 
             print(
-                f"\tOGMS REDISTRIBUTION {i+1}/{num_redistributions} on : {new_instant.utc_iso(places=6)}"
+                f"\tOGMS REDISTRIBUTION {i + 1}/{num_redistributions} on : {new_instant.utc_iso(places=6)}"
             )
             ogm_table_snapshot = manage_ogm_test(ogm_map, new_instant)
 
         # 2) Fase di Salvataggio
         if globals.config_index >= config_riempimento:
-
-            ogm_table_path = f"data/OGMs_table.json"
+            ogm_table_path = "data/OGMs_table.json"
             new_index = globals.config_index - config_riempimento
             saveInfoInFile(ogm_table_path, ogm_table_snapshot, new_index)
 
@@ -753,56 +757,55 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
                 break
 
         return new_edge_servers, global_access_point
+    print(f"SIMULAZIONE INIZIATA conf {globals.config_index}")
+    # Caricamento iniziale della configurazione
+    configuration = data_configurations["configurations"][globals.config_index]
+
+    # Costruisci i server iniziali
+    if OGMs_tables:
+        OGMs_table_single_config = OGMs_tables[str(globals.config_index)]
+        edge_servers, neighbors_SAT, list_acc_point = build_EdgeServer_from_config(
+            env, configuration, OGMs_table_single_config
+        )
     else:
-        print(f"SIMULAZIONE INIZIATA conf {globals.config_index}")
-        # Caricamento iniziale della configurazione
-        configuration = data_configurations["configurations"][globals.config_index]
+        edge_servers, neighbors_SAT, list_acc_point = build_EdgeServer_from_config(
+            env, configuration
+        )
 
-        # Costruisci i server iniziali
-        if OGMs_tables:
-            OGMs_table_single_config = OGMs_tables[str(globals.config_index)]
-            edge_servers, neighbors_SAT, list_acc_point = build_EdgeServer_from_config(
-                env, configuration, OGMs_table_single_config
+    server_dict = {server.name: server for server in edge_servers}
+
+    # Aggiungiamo i vicini per ogni elemento
+    for server in edge_servers:
+        neighbors = neighbors_SAT[server.name]
+
+        for n in neighbors:
+            neighbor_server = server_dict.get(n["name"])
+            server.add_neighbor(
+                neighbor_server,
+                1,
+                n["latency"],
+                globals.rnd.uniform(
+                    config["available_bandwidth"]["min"],
+                    config["available_bandwidth"]["max"],
+                ),
             )
+    # Trovo i nuovi acc_points
+    counter_acc_found = 0
+    for server in edge_servers:
+        if counter_acc_found < config["access_point"]:
+            if server.is_acc_point:
+                global_access_point.append(server)
+                counter_acc_found += 1
         else:
-            edge_servers, neighbors_SAT, list_acc_point = build_EdgeServer_from_config(
-                env, configuration
-            )
+            break
 
-        server_dict = {server.name: server for server in edge_servers}
+    # print("TOPOLOGIA ATTUALE:")
+    # [print(sat.name) for sat in edge_servers]
 
-        # Aggiungiamo i vicini per ogni elemento
-        for server in edge_servers:
-            neighbors = neighbors_SAT[server.name]
-
-            for n in neighbors:
-                neighbor_server = server_dict.get(n["name"])
-                server.add_neighbor(
-                    neighbor_server,
-                    1,
-                    n["latency"],
-                    globals.rnd.uniform(
-                        config["available_bandwidth"]["min"],
-                        config["available_bandwidth"]["max"],
-                    ),
-                )
-        # Trovo i nuovi acc_points
-        counter_acc_found = 0
-        for server in edge_servers:
-            if counter_acc_found < config["access_point"]:
-                if server.is_acc_point:
-                    global_access_point.append(server)
-                    counter_acc_found += 1
-            else:
-                break
-
-        # print("TOPOLOGIA ATTUALE:")
-        # [print(sat.name) for sat in edge_servers]
-
-        # globals.config_index += 1
-        globals.ist_in_conf = string_to_skyfield_time(configuration["time"])
-        globals.edge_servers_topology = edge_servers
-        return edge_servers, global_access_point
+    # globals.config_index += 1
+    globals.ist_in_conf = string_to_skyfield_time(configuration["time"])
+    globals.edge_servers_topology = edge_servers
+    return edge_servers, global_access_point
 
 
 def string_to_skyfield_time(time_str):
@@ -816,7 +819,6 @@ def get_global_mode() -> AccPointMode:
     ap_selection = globals.config.get("AP_selection")
     if ap_selection == "base":
         return AccPointMode.BASE
-    elif ap_selection == "optimal":
+    if ap_selection == "optimal":
         return AccPointMode.OPTIMAL
-    else:
-        sys.exit("Modalità di Access Point non valida nel file di configurazione.")
+    sys.exit("Modalità di Access Point non valida nel file di configurazione.")

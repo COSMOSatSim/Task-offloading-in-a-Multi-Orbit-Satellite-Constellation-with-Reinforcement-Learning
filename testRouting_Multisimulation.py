@@ -1,13 +1,14 @@
 import subprocess
+
 import json5
 
+
 def main():
-    seeds = [13, 23, 33, 43, 53, 63, 73, 83, 93, 103, 113] 
+    seeds = [13, 23, 33, 43, 53, 63, 73, 83, 93, 103, 113]
 
     for seed in seeds:
-        
         # Leggi il file di configurazione JSON
-        with open('config.json5') as config_file:
+        with open("config.json5") as config_file:
             config = json5.load(config_file)
 
         config["seed"] = seed
@@ -17,6 +18,7 @@ def main():
 
         print(f"Eseguo main.py con seed {seed}")
         subprocess.run(["python3", "main.py"])
+
 
 if __name__ == "__main__":
     main()
