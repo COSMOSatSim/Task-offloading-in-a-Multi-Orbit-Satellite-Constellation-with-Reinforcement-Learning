@@ -4,10 +4,10 @@ from math import sqrt
 import simpy
 from skyfield.api import EarthSatellite
 
-from src import globals
 from src.classes.Task import findAlgorithm
-from src.user_based_topology import getSystemFromSat
-from src.utils import sendTask
+from src.core import globals
+from src.topology.user_based_topology import getSystemFromSat
+from src.utils.utils import sendTask
 
 # Leggi il file di configurazione JSON
 config = globals.config

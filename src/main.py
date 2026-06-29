@@ -7,7 +7,6 @@ import time
 import json5
 import simpy
 
-from src import ILP_simulation, globals, simulation
 from src.classes.EdgeServer import build_task_csv_path
 from src.classes.Observer import Observer
 from src.classes.Task import (
@@ -15,15 +14,16 @@ from src.classes.Task import (
     findAlgorithm,
     generate_Tasks_Status,
 )
-from src.enums import AccPointMode
-from src.routing_manager import load_saved_OGM, periodic_recall_Routing_monitor
-from src.SaveCurrentSATOnFile import saveTLEOnFile
-from src.simulation import generate_tasks
-from src.simulation_OGM import (
+from src.core import ILP_simulation, globals, simulation
+from src.core.enums import AccPointMode
+from src.core.simulation import generate_tasks
+from src.routing.routing_manager import load_saved_OGM, periodic_recall_Routing_monitor
+from src.routing.SaveCurrentSATOnFile import saveTLEOnFile
+from src.routing.simulation_OGM import (
     process_OGM_enviroment_simulation,
     remove_first_30_configurations,
 )
-from src.topology import (
+from src.topology.topology import (
     build_configurations,
     get_global_mode,
     load_saved_configuration,
@@ -31,7 +31,7 @@ from src.topology import (
     periodic_recall_Topology_monitor,
     string_to_skyfield_time,
 )
-from src.user_based_topology import get_current_time, getObserverObj
+from src.topology.user_based_topology import get_current_time, getObserverObj
 
 simulation_dataset = []
 

@@ -11,12 +11,12 @@ routing updates.
 import json
 import sys
 
-from src import globals
 from src.classes.Observer import Observer
 from src.classes.Ogm import Ogm
 from src.classes.packet import Mode, Packet
-from src.user_based_topology import get_orbit_proximity
-from src.utils import colorize, sendTask
+from src.core import globals
+from src.topology.user_based_topology import get_orbit_proximity
+from src.utils.utils import colorize, sendTask
 
 config = globals.config
 

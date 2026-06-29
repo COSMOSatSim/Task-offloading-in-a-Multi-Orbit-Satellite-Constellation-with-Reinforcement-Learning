@@ -1,4 +1,4 @@
-from src import globals
+from src.core import globals
 
 # Carica config solo se ti serve localmente (puoi comunque leggere da globals.config)
 config = globals.config

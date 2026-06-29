@@ -1,6 +1,6 @@
-from src import globals
 from src.classes.Task import Task
-from src.sec_ilp_snapshot_v3 import (
+from src.core import globals
+from src.ilp.sec_ilp_snapshot_v3 import (
     QueueTask,
     SENState,
     Snapshot,

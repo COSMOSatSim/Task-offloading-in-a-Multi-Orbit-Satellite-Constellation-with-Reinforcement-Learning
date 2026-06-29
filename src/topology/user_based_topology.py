@@ -16,10 +16,10 @@ from skyfield.api import EarthSatellite, load, wgs84
 from skyfield.timelib import Time
 from skyfield.toposlib import GeographicPosition
 
-from src import globals
 from src.classes.Satellite import Satellite
-from src.enums import AccPointMode, Topology, tle_data
-from src.utils import colorize
+from src.core import globals
+from src.core.enums import AccPointMode, Topology, tle_data
+from src.utils.utils import colorize
 
 # Leggi il file di configurazione JSON
 config = globals.config

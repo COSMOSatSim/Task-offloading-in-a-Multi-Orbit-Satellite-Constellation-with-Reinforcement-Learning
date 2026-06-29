@@ -6,7 +6,7 @@ calculating transmission times, and colorizing terminal output for better
 readability.
 """
 
-from src import globals
+from src.core import globals
 
 
 def sendTask(env, task, sender, receiver, algorithm):
