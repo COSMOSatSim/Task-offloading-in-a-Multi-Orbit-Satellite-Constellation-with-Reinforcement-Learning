@@ -100,8 +100,8 @@ def sendTask(env, task, sender, receiver, algorithm):
         sender.tasks.remove(task)
 
 
-def getTransmissionTime(bandwidht, weight, latency):
-    return (weight / bandwidht) + latency
+def getTransmissionTime(bandwidth, weight, latency):
+    return (weight / bandwidth) + latency
 
 
 def colorize(text: str, color: str) -> str:
