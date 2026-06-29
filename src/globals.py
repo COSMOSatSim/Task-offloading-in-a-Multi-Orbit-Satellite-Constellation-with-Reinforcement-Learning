@@ -7,7 +7,7 @@ import threading
 import json5
 import numpy as np
 
-from utils import colorize
+from src.utils import colorize
 
 # Nomi di default
 DEFAULT_CONFIG = "config/config.json5"

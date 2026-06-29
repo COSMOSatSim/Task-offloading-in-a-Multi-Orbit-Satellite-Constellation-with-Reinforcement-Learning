@@ -11,8 +11,8 @@ import sys
 
 import requests
 
-from enums import tle_data
-from utils import colorize
+from src.enums import tle_data
+from src.utils import colorize
 
 starlink_url = "https://celestrak.org/NORAD/elements/gp.php?GROUP=STARLINK&FORMAT=TLE"
 all_active_url = "https://celestrak.org/NORAD/elements/gp.php?GROUP=ACTIVE&FORMAT=TLE"

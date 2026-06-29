@@ -23,7 +23,7 @@ from collections import OrderedDict
 from skyfield.api import wgs84
 from skyfield.toposlib import GeographicPosition
 
-import globals
+from src import globals
 
 config = globals.config
 

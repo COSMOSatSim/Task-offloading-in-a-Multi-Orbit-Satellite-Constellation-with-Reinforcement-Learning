@@ -12,8 +12,8 @@ import csv
 import os
 import sys
 
-import globals
-from utils import colorize
+from src import globals
+from src.utils import colorize
 
 config = globals.config
 resolution = globals.resolution_config

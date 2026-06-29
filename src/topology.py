@@ -17,11 +17,11 @@ from skyfield.api import EarthSatellite, load
 from skyfield.timelib import Time
 from skyfield.toposlib import GeographicPosition
 
-import globals
-from classes.EdgeServer import EdgeServer
-from enums import AccPointMode, GenConfigsOutput, tle_data
-from routing_manager import manage_ogm_test, saveInfoInFile
-from user_based_topology import (
+from src import globals
+from src.classes.EdgeServer import EdgeServer
+from src.enums import AccPointMode, GenConfigsOutput, tle_data
+from src.routing_manager import manage_ogm_test, saveInfoInFile
+from src.user_based_topology import (
     OBSERVER,
     advance_time,
     are_satellites_equal,
@@ -34,7 +34,7 @@ from user_based_topology import (
     getLatency,
     ts,
 )
-from utils import colorize
+from src.utils import colorize
 
 # Converti il tempo in UTC e formatta
 time_top = datetime.now(UTC)  # O il tuo oggetto datetime

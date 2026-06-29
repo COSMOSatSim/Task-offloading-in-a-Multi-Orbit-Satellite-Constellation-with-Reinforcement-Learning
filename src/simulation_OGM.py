@@ -11,11 +11,11 @@ import json
 
 import simpy
 
-import globals
-from enums import AccPointMode
-from classes.Observer import Observer
-from topology import distribute_ogm
-from user_based_topology import getObserverObj
+from src import globals
+from src.classes.Observer import Observer
+from src.enums import AccPointMode
+from src.topology import distribute_ogm
+from src.user_based_topology import getObserverObj
 
 config = globals.config
 

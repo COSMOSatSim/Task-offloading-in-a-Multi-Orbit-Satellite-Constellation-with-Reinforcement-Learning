@@ -7,21 +7,23 @@ import time
 import json5
 import simpy
 
-import globals
-import ILP_simulation
-import simulation
-from classes.EdgeServer import build_task_csv_path
-from classes.Observer import Observer
-from classes.Task import convert_task_list_in_dict, findAlgorithm, generate_Tasks_Status
-from enums import AccPointMode
-from routing_manager import load_saved_OGM, periodic_recall_Routing_monitor
-from SaveCurrentSATOnFile import saveTLEOnFile
-from simulation import generate_tasks
-from simulation_OGM import (
+from src import ILP_simulation, globals, simulation
+from src.classes.EdgeServer import build_task_csv_path
+from src.classes.Observer import Observer
+from src.classes.Task import (
+    convert_task_list_in_dict,
+    findAlgorithm,
+    generate_Tasks_Status,
+)
+from src.enums import AccPointMode
+from src.routing_manager import load_saved_OGM, periodic_recall_Routing_monitor
+from src.SaveCurrentSATOnFile import saveTLEOnFile
+from src.simulation import generate_tasks
+from src.simulation_OGM import (
     process_OGM_enviroment_simulation,
     remove_first_30_configurations,
 )
-from topology import (
+from src.topology import (
     build_configurations,
     get_global_mode,
     load_saved_configuration,
@@ -29,7 +31,7 @@ from topology import (
     periodic_recall_Topology_monitor,
     string_to_skyfield_time,
 )
-from user_based_topology import get_current_time, getObserverObj
+from src.user_based_topology import get_current_time, getObserverObj
 
 simulation_dataset = []
 
@@ -120,7 +122,7 @@ if __name__ == "__main__":
             mode
         )  # Carichiamo le configurazioni in base alla modalità
 
-        if r_algo == "BATMAN" or r_algo == "DINAMICO":
+        if r_algo in {"BATMAN", "DINAMICO"}:
             globals.OGMs_tables = load_saved_OGM()  # Carico le OGM Table
 
         globals.edge_servers, globals.global_access_point = loadConfiguration(

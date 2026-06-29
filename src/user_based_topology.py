@@ -16,10 +16,10 @@ from skyfield.api import EarthSatellite, load, wgs84
 from skyfield.timelib import Time
 from skyfield.toposlib import GeographicPosition
 
-import globals
-from enums import AccPointMode, Topology, tle_data
-from classes.Satellite import Satellite
-from utils import colorize
+from src import globals
+from src.classes.Satellite import Satellite
+from src.enums import AccPointMode, Topology, tle_data
+from src.utils import colorize
 
 # Leggi il file di configurazione JSON
 config = globals.config
@@ -102,9 +102,7 @@ def getObserverObj(location=config["simulation_location"]):
         lat = config["locations"][location]["lat"]
         lon = config["locations"][location]["lon"]
         return wgs84.latlon(lat, lon)
-    sys.exit(
-        f"Errore: The User Position '{location}' not found in the config file."
-    )
+    sys.exit(f"Errore: The User Position '{location}' not found in the config file.")
 
 
 OBSERVER = getObserverObj()

@@ -1,11 +1,10 @@
-
 import json5
 from skyfield.api import load, wgs84
 
-from classes.Observer import Observer_Temp
-from classes.Vessel import Vessel
-from SaveCurrentSATOnFile import openTLEFromFile
-from utils import colorize
+from src.classes.Observer import Observer_Temp
+from src.classes.Vessel import Vessel
+from src.SaveCurrentSATOnFile import openTLEFromFile
+from src.utils import colorize
 
 
 def load_vessels_settings(

@@ -1,5 +1,6 @@
-import globals
-from sec_ilp_snapshot_v3 import (
+from src import globals
+from src.classes.Task import Task
+from src.sec_ilp_snapshot_v3 import (
     QueueTask,
     SENState,
     Snapshot,
@@ -7,7 +8,6 @@ from sec_ilp_snapshot_v3 import (
     solve_on_Ek,
     solve_on_Ek_hierarchical,
 )
-from classes.Task import Task
 
 config = globals.config
 resolution_config = globals.resolution_config
@@ -890,15 +890,9 @@ def SearchNode_ILP_Hybrid_v2(
             if force_transfer_time is not None:
                 transfer_time_local = force_transfer_time
                 net_bw_override_Bps = force_bw_Bps
-            elif (
-                (lat is not None)
-                and (bw_MBps_link is not None)
-                and bw_MBps_link > 0
-            ):
+            elif (lat is not None) and (bw_MBps_link is not None) and bw_MBps_link > 0:
                 transfer_time_local = (
-                    (image_size + Volume_size)
-                    * (1024**2)
-                    / (bw_MBps_link * (1024**2))
+                    (image_size + Volume_size) * (1024**2) / (bw_MBps_link * (1024**2))
                 ) + lat
                 net_bw_override_Bps = bw_MBps_link * (1024**2)
             else:
