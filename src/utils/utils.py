@@ -230,4 +230,3 @@ def getLatency(distance: float):
     distance_m = distance * 1000
 
     return distance_m / LIGHT_SPEED  # Calculate latency in seconds
-
