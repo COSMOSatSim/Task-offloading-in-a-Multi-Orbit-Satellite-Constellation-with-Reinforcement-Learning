@@ -1,5 +1,4 @@
 from collections import OrderedDict
-from math import sqrt
 
 import simpy
 from skyfield.api import EarthSatellite

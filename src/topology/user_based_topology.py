@@ -32,6 +32,7 @@ time_now = ts.now()
 
 TLE_DATA = loadTLEFromFile("./data/tle_data.txt")  # Load TLE Data
 
+
 # Getter Topos 'Observer' object
 def getObserverObj(location=config["simulation_location"]):
     if location in config["locations"]:
@@ -339,9 +340,9 @@ def getAllSatOnLine(
                 counter += 1
 
         return sat_on_line
+    return None
 
 
-# ---------------------------------------------------------------------------- #
 def getAllSatOnMe(
     t,
     tle_data,
@@ -490,7 +491,7 @@ def create_satellite_Identity_card(
     if not line_setup:
         elevation_angle = find_angle(
             t, satellite.satellite
-        )  # Mi trovo l'angolo di elevazione del satellite rispetto l'obverver
+        )  # Mi trovo l'angolo di elevazione del satellite rispetto l'observer
 
     satellite_data = {
         "satellite": satellite.satellite.name,
@@ -510,6 +511,4 @@ def create_satellite_Identity_card(
             for neighbor_name, distance, latency in neighbors_info
         ],
     }
-    return satellite_data
-
-
+    return satellite_data  # noqa: RET504

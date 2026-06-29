@@ -59,14 +59,16 @@ def get_progress_bar(seconds):
     secs = int(seconds % 60)
     hours = minutes // 60
     minutes = minutes % 60
-    
+
     bar_length = 40
     # Fill the bar proportionally based on time
     max_time = 300
     filled = min(bar_length, int(seconds / max_time * bar_length))
     bar = "█" * filled + "░" * (bar_length - filled)
-    
-    time_str = f"{hours}h {minutes}m {secs:02d}s" if hours > 0 else f"{minutes}m {secs:02d}s"
+
+    time_str = (
+        f"{hours}h {minutes}m {secs:02d}s" if hours > 0 else f"{minutes}m {secs:02d}s"
+    )
     return f"[{bar}] {time_str}"
 
 
