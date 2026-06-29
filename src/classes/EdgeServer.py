@@ -7,7 +7,7 @@ from skyfield.api import EarthSatellite
 from src.classes.Task import findAlgorithm
 from src.core import globals
 from src.topology.user_based_topology import getSystemFromSat
-from src.utils.utils import sendTask
+from src.utils.utils import get_pos_proximity, sendTask
 
 # Leggi il file di configurazione JSON
 config = globals.config
@@ -686,22 +686,6 @@ def find_OGM_intersection(ogm_table, neighbors, task):
         max_neighbor, max_value = max(intersection.items(), key=lambda item: item[1])
 
     return max_neighbor, max_value
-
-
-def get_pos_proximity(pos1, pos2):
-    """
-    Calcola la distanza fra due punti in uno spazio tridimensionale
-    Args:
-        pos1: Vettore posizionale dell'obj1
-        pos2: Vettore posizionale dell'obj2
-    :return: lunghezza del segmento obj1 -> obj2
-    """
-    # Extraction of coordinate components
-    x1, y1, z1 = pos1
-    x2, y2, z2 = pos2
-
-    # Calculate the Euclidean distance
-    return sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2 + (z2 - z1) ** 2)
 
 
 def build_task_csv_path(folder, at, cpu):

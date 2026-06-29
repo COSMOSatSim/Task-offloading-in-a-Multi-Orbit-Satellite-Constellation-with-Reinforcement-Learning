@@ -1,5 +1,6 @@
 from src.classes.Task import Task
 from src.core import ILP_simulation, experiments, globals
+from src.utils.utils import network_metrics
 
 hop = 0  # Inizializza la variabile hop a zero
 
@@ -19,25 +20,6 @@ bw_Bps = bw_MBps * (1024**2) if bw_MBps is not None else 0.0
 e_coeff = config.get(
     "energy_coefficient", 5e-26
 )  # coefficiente energetico (esempio numerico)
-
-
-def network_metrics(image_size_MB, Volume_size_MB=0.0):
-    """
-    Calcola la larghezza di banda disponibile (in Bps) e la dimensione totale dei dati (in Byte).
-
-    Args:
-        image_size_MB (float): Dimensione dell'immagine in MB.
-        Volume_size_MB (float, optional): Dimensione aggiuntiva del volume in MB. Default a 0.0.
-
-    Returns:
-        tuple: (bw_Bps, data_bytes)
-    """
-
-    # Calcola la dimensione totale dei dati in MB e poi in Byte
-    total_data_MB = image_size_MB + Volume_size_MB
-    data_bytes = total_data_MB * (1024**2)
-
-    return bw_Bps, data_bytes
 
 
 def TaskAssignment(
@@ -1011,10 +993,7 @@ def enqueue_batch_in_net(
         )
         return
 
-    if bw_Bps > 0:
-        net_time = data_bytes / bw_Bps
-    else:
-        net_time = float("inf")
+    net_time = data_bytes / bw_Bps if bw_Bps > 0 else float("inf")
 
     server_obj.net_busy_until = env.now + net_time
     yield env.timeout(net_time)

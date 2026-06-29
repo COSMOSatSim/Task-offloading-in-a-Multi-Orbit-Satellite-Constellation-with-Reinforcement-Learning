@@ -8,3 +8,6 @@ requests
 torch
 ruff
 matplotlib
+pulp
+gurobipy
+highspy

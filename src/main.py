@@ -31,7 +31,8 @@ from src.topology.topology import (
     periodic_recall_Topology_monitor,
     string_to_skyfield_time,
 )
-from src.topology.user_based_topology import get_current_time, getObserverObj
+from src.topology.user_based_topology import getObserverObj
+from src.utils.utils import get_current_time
 
 simulation_dataset = []
 

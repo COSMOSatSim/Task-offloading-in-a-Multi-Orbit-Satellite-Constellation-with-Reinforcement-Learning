@@ -6,6 +6,12 @@ calculating transmission times, and colorizing terminal output for better
 readability.
 """
 
+from datetime import timedelta
+from math import sqrt
+
+from skyfield.api import load
+from skyfield.timelib import Time
+
 from src.core import globals
 
 
@@ -125,3 +131,103 @@ def colorize(text: str, color: str) -> str:
     start = colors.get(color.lower(), "")
     end = colors["reset"] if start else ""
     return f"{start}{text}{end}"
+
+
+def network_metrics(image_size_MB, Volume_size_MB=0.0):
+    """
+    Calcola la larghezza di banda disponibile (in Bps) e la dimensione totale dei dati (in Byte).
+
+    Args:
+        image_size_MB (float): Dimensione dell'immagine in MB.
+        Volume_size_MB (float, optional): Dimensione aggiuntiva del volume in MB. Default a 0.0.
+
+    Returns:
+        tuple: (bw_Bps, data_bytes)
+    """
+    config = globals.config
+
+    bw_MBps = float(config.get("available_bandwidth", {}).get("min", 2150.0))
+    bw_Bps = bw_MBps * (1024**2) if bw_MBps is not None else 0.0
+
+    # Calcola la dimensione totale dei dati in MB e poi in Byte
+    total_data_MB = image_size_MB + Volume_size_MB
+    data_bytes = total_data_MB * (1024**2)
+
+    return bw_Bps, data_bytes
+
+
+def get_current_time() -> Time:
+    """
+    Get the current time using Skyfield's timescale.
+
+    This function loads the timescale from the Skyfield library and returns the current time.
+
+    Returns:
+        skyfield.timelib.Time: The current time according to Skyfield's timescale.
+    """
+    ts = load.timescale()  # Carica la scala temporale di Skyfield
+    return ts.now()
+
+
+def advance_time(current_time, minutes_to_add):
+    """
+    Advance the given Skyfield Time object by a specified number of minutes.
+
+    Args:
+        current_time (skyfield.timelib.Time): The current time from ts.now().
+        minutes_to_add (int): The number of minutes to add to the current time.
+
+    Returns:
+        skyfield.timelib.Time: The new time advanced by the specified number of minutes.
+    """
+    # Convert the Skyfield Time object to a datetime object
+    current_datetime = current_time.utc_datetime()
+
+    # Add the specified number of minutes
+    new_datetime = current_datetime + timedelta(minutes=minutes_to_add)
+
+    # Convert the new datetime object back to a Skyfield Time object
+    ts = load.timescale()
+    new_time = ts.from_datetime(new_datetime)
+
+    return new_time
+
+
+def get_pos_proximity(pos1, pos2):
+    """
+    Calcola la distanza fra due punti in uno spazio tridimensionale
+    Args:
+        pos1: Vettore posizionale dell'obj1
+        pos2: Vettore posizionale dell'obj2
+    :return: lunghezza del segmento obj1 -> obj2
+    """
+    # Extraction of coordinate components
+    x1, y1, z1 = pos1
+    x2, y2, z2 = pos2
+
+    # Calculate the Euclidean distance
+    return sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2 + (z2 - z1) ** 2)
+
+
+def are_satellites_equal(sat1, sat2):
+    """
+    Compare two satellites to check if they are the same based on their name and satellite number.
+
+    Args:
+        sat1: EarthSatellite object representing the first satellite.
+        sat2: EarthSatellite object representing the second satellite.
+
+    Returns:
+        bool: True if the satellites are the same, False otherwise.
+    """
+    # Confronta per nome e numero satnum
+    return sat1.name == sat2.name and sat1.model.satnum == sat2.model.satnum
+
+
+def getLatency(distance: float):
+    LIGHT_SPEED = 299792458  # m/s
+    # convert distance to meters
+    distance_m = distance * 1000
+
+    return distance_m / LIGHT_SPEED  # Calculate latency in seconds
+

@@ -8,6 +8,7 @@ from src.ilp.sec_ilp_snapshot_v3 import (
     solve_on_Ek,
     solve_on_Ek_hierarchical,
 )
+from src.utils.utils import network_metrics
 
 config = globals.config
 resolution_config = globals.resolution_config
@@ -25,25 +26,6 @@ bw_Bps = bw_MBps * (1024**2) if bw_MBps is not None else 0.0
 e_coeff = config.get(
     "energy_coefficient", 5e-26
 )  # coefficiente energetico (esempio numerico)
-
-
-def network_metrics(image_size_MB, Volume_size_MB=0.0):
-    """
-    Calcola la larghezza di banda disponibile (in Bps) e la dimensione totale dei dati (in Byte).
-
-    Args:
-        image_size_MB (float): Dimensione dell'immagine in MB.
-        Volume_size_MB (float, optional): Dimensione aggiuntiva del volume in MB. Default a 0.0.
-
-    Returns:
-        tuple: (bw_Bps, data_bytes)
-    """
-
-    # Calcola la dimensione totale dei dati in MB e poi in Byte
-    total_data_MB = image_size_MB + Volume_size_MB
-    data_bytes = total_data_MB * (1024**2)
-
-    return bw_Bps, data_bytes
 
 
 def TaskAssignment_ILP(
@@ -460,16 +442,16 @@ def _merge_queues_for_ilp(sat_state: dict):
     net_q = []
 
     # CPU
-    for key in ("queue_cpu_waiting", "queue_cpu_service"):
-        for t in sat_state.get(key, []):
-            cpu_q.append(
-                QueueTask(
-                    task_id=str(t.get("task_id")),
-                    d_cpu=float(t.get("demand", 0.0) or 0.0),
-                    d_net=0.0,  # non usato per la coda CPU
-                    D=float(t.get("deadline", 300.0) or 300.0),
-                )
-            )
+    cpu_q.extend(
+        QueueTask(
+            task_id=str(t.get("task_id")),
+            d_cpu=float(t.get("demand", 0.0) or 0.0),
+            d_net=0.0,  # non usato per la coda CPU
+            D=float(t.get("deadline", 300.0) or 300.0),
+        )
+        for key in ("queue_cpu_waiting", "queue_cpu_service")
+        for t in sat_state.get(key, [])
+    )
 
     # NET
     for key in ("queue_net_waiting", "queue_net_service"):

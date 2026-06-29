@@ -21,20 +21,21 @@ from src.classes.EdgeServer import EdgeServer
 from src.core import globals
 from src.core.enums import AccPointMode, GenConfigsOutput, tle_data
 from src.routing.routing_manager import manage_ogm_test, saveInfoInFile
+from src.topology.helpers.topology_helpers import (
+    compute_distances_from_target_sw,
+    get_progress_bar,
+    print_progress_bar,
+    string_to_skyfield_time,
+)
 from src.topology.user_based_topology import (
     OBSERVER,
-    advance_time,
-    are_satellites_equal,
     compute_distances_from_target_satellite,
     create_satellite_Identity_card,
-    get_current_time,
-    get_orbit_proximity,
     getAllSatOnLine,
     getAllSatOnMe,
-    getLatency,
     ts,
 )
-from src.utils.utils import colorize
+from src.utils.utils import advance_time, colorize, get_current_time, getLatency
 
 # Converti il tempo in UTC e formatta
 time_top = datetime.now(UTC)  # O il tuo oggetto datetime
@@ -44,32 +45,6 @@ config = globals.config
 
 # Gestione thread
 lock = threading.Lock()  # Meccanismo di lock
-
-
-def compute_distances_from_target_sw(sat, closerServer_Sorted, t):
-    """
-    Compute the distances from the target satellite to other satellites.
-
-    :param sat: The target satellite.
-    :param closerSatellite_Sorted: List of satellites sorted by proximity.
-    :param t: Current time.
-
-    :return: List of tuples containing satellites and their distances from the target satellite.
-    """
-
-    vector_Sat_Topology = []
-    for i in range(len(closerServer_Sorted)):
-        if are_satellites_equal(sat.satellite, closerServer_Sorted[i].satellite):
-            pass
-        else:
-            proximity = get_orbit_proximity(
-                sat.get_satellite(), closerServer_Sorted[i].get_satellite(), t
-            )
-            if proximity < config["Laser_Communication_Range"]:  # Check laser distance
-                vector_Sat_Topology.append((closerServer_Sorted[i], proximity))
-
-    sat_vector_Topology_sorted = sorted(vector_Sat_Topology, key=lambda x: x[1])
-    return sat_vector_Topology_sorted
 
 
 def create_topology_dome(env, time=get_current_time()):
@@ -174,25 +149,6 @@ def find_satellite_events(satellite, t0):
         }
 
     return life
-
-
-def print_progress_bar(current_step, total_steps, bar_width=40, prefix="Avanzamento"):
-    """
-    Stampa una barra di progresso aggiornata sulla stessa riga.
-    current_step: 1-based index della iterazione corrente
-    total_steps: numero totale di step
-    """
-    if total_steps <= 0:
-        return
-    progress = current_step / total_steps
-    filled = int(bar_width * progress)
-    bar = "[" + "#" * filled + "-" * (bar_width - filled) + "]"
-    percent = progress * 100
-    print(
-        f"\r{prefix}: {bar} {current_step}/{total_steps} ({percent:5.1f}%)",
-        end="",
-        flush=True,
-    )
 
 
 def load_saved_configuration(mode: AccPointMode) -> GenConfigsOutput:
@@ -473,23 +429,6 @@ def build_EdgeServer_from_config(env, configuration, ogm_tables=None):
             tmp_ES.append(edge_server)
 
     return tmp_ES, neighbors_SAT, list_acc_point
-
-
-def get_progress_bar(seconds):
-    """Generate a progress bar for simulation time."""
-    minutes = int(seconds // 60)
-    secs = int(seconds % 60)
-    hours = minutes // 60
-    minutes = minutes % 60
-    
-    bar_length = 40
-    # Fill the bar proportionally based on time
-    max_time = 300
-    filled = min(bar_length, int(seconds / max_time * bar_length))
-    bar = "█" * filled + "░" * (bar_length - filled)
-    
-    time_str = f"{hours}h {minutes}m {secs:02d}s" if hours > 0 else f"{minutes}m {secs:02d}s"
-    return f"[{bar}] {time_str}"
 
 
 def periodic_recall_Topology_monitor(env, data_configurations, OGMs_tables):
@@ -820,13 +759,6 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
     globals.ist_in_conf = string_to_skyfield_time(configuration["time"])
     globals.edge_servers_topology = edge_servers
     return edge_servers, global_access_point
-
-
-def string_to_skyfield_time(time_str):
-    # Converte la stringa in oggetto datetime
-    dt = datetime.fromisoformat(time_str)
-    ts = load.timescale()
-    return ts.from_datetime(dt)
 
 
 def get_global_mode() -> AccPointMode:

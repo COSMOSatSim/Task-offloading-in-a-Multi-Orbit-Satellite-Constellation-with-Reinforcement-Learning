@@ -8,7 +8,6 @@ visibility and access point criteria.
 """
 
 import sys
-from datetime import timedelta
 from math import sqrt
 
 import numpy as np
@@ -19,7 +18,10 @@ from skyfield.toposlib import GeographicPosition
 from src.classes.Satellite import Satellite
 from src.core import globals
 from src.core.enums import AccPointMode, Topology, tle_data
-from src.utils.utils import colorize
+from src.topology.helpers.user_based_topology_helpers import (
+    loadTLEFromFile,
+)
+from src.utils.utils import are_satellites_equal, colorize, getLatency
 
 # Leggi il file di configurazione JSON
 config = globals.config
@@ -28,73 +30,7 @@ ts = load.timescale()  # ts : time management with astronomical time
 time_now = ts.now()
 
 
-# reading TLE DATA from File
-def loadTLEFromFile(filename):
-    try:
-        with open(filename) as file:
-            tle_data = file.read().splitlines()
-        return tle_data
-    except FileNotFoundError:
-        print(colorize(f"[TLE] Il file {filename} non è stato trovato.", "red"))
-        return None
-    except OSError as e:
-        print(colorize(f"[TLE] Errore nella lettura del file: {e}", "red"))
-        return None
-
-
 TLE_DATA = loadTLEFromFile("./data/tle_data.txt")  # Load TLE Data
-# ---------------------------------------------------------------------------- #
-#                                    Printer                                   #
-# ---------------------------------------------------------------------------- #
-
-
-def printSatList(*sats):
-    for l in sats:
-        print("-" * 20)
-        [print(f"SATELLITE: {s[0].name} Distance: {s[1]}") for s in l]
-
-
-# ---------------------------------------------------------------------------- #
-#                                    Getter                                    #
-# ---------------------------------------------------------------------------- #
-
-
-def get_current_time() -> Time:
-    """
-    Get the current time using Skyfield's timescale.
-
-    This function loads the timescale from the Skyfield library and returns the current time.
-
-    Returns:
-        skyfield.timelib.Time: The current time according to Skyfield's timescale.
-    """
-    ts = load.timescale()  # Carica la scala temporale di Skyfield
-    return ts.now()
-
-
-def advance_time(current_time, minutes_to_add):
-    """
-    Advance the given Skyfield Time object by a specified number of minutes.
-
-    Args:
-        current_time (skyfield.timelib.Time): The current time from ts.now().
-        minutes_to_add (int): The number of minutes to add to the current time.
-
-    Returns:
-        skyfield.timelib.Time: The new time advanced by the specified number of minutes.
-    """
-    # Convert the Skyfield Time object to a datetime object
-    current_datetime = current_time.utc_datetime()
-
-    # Add the specified number of minutes
-    new_datetime = current_datetime + timedelta(minutes=minutes_to_add)
-
-    # Convert the new datetime object back to a Skyfield Time object
-    ts = load.timescale()
-    new_time = ts.from_datetime(new_datetime)
-
-    return new_time
-
 
 # Getter Topos 'Observer' object
 def getObserverObj(location=config["simulation_location"]):
@@ -102,7 +38,7 @@ def getObserverObj(location=config["simulation_location"]):
         lat = config["locations"][location]["lat"]
         lon = config["locations"][location]["lon"]
         return wgs84.latlon(lat, lon)
-    sys.exit(f"Errore: The User Position '{location}' not found in the config file.")
+    sys.exit(f"Error: The User Position '{location}' not found in the config file.")
 
 
 OBSERVER = getObserverObj()
@@ -130,22 +66,6 @@ def getSystemFromSat(satellite, time, Geocentric=False):
     return difference.at(time)  # return topocentric system
 
 
-def get_pos_proximity(pos1, pos2):
-    """
-    Calcola la distanza fra due punti in uno spazio tridimensionale
-    Args:
-        pos1: Vettore posizionale dell'obj1
-        pos2: Vettore posizionale dell'obj2
-    :return: lunghezza del segmento obj1 -> obj2
-    """
-    # Extraction of coordinate components
-    x1, y1, z1 = pos1
-    x2, y2, z2 = pos2
-
-    # Calculate the Euclidean distance
-    return sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2 + (z2 - z1) ** 2)
-
-
 def get_orbit_proximity(sat1, sat2, t):
     """
     Calculates the distance between two satellites in kilometers.
@@ -168,34 +88,6 @@ def get_orbit_proximity(sat1, sat2, t):
     return sqrt(
         (x2 - x1) ** 2 + (y2 - y1) ** 2 + (z2 - z1) ** 2
     )  # Calculate the Euclidean distance
-
-
-def are_satellites_equal(sat1, sat2):
-    """
-    Compare two satellites to check if they are the same based on their name and satellite number.
-
-    Args:
-        sat1: EarthSatellite object representing the first satellite.
-        sat2: EarthSatellite object representing the second satellite.
-
-    Returns:
-        bool: True if the satellites are the same, False otherwise.
-    """
-    # Confronta per nome e numero satnum
-    return sat1.name == sat2.name and sat1.model.satnum == sat2.model.satnum
-
-
-def getLatency(distance: float):
-    LIGHT_SPEED = 299792458  # m/s
-    # convert distance to meters
-    distance_m = distance * 1000
-
-    return distance_m / LIGHT_SPEED  # Calculate latency in seconds
-
-
-# ---------------------------------------------------------------------------- #
-#                                    Filter                                    #
-# ---------------------------------------------------------------------------- #
 
 
 def filterSatellitesInView(satellite, t):
@@ -621,54 +513,3 @@ def create_satellite_Identity_card(
     return satellite_data
 
 
-def classifySat_BufferZone(buffer_satellites, time=time_now):
-    time_end = ts.utc(time.utc_datetime() + timedelta(minutes=40))
-    selected_satellites = []
-
-    min_elev_cone = (
-        90 - config["Phi_max"]
-    )  # Quantità di gradi al di sotto della soglia dove osservo.
-    buffer_Phi = config["Phi_max"] - config["Phi_buffer"]  # Angle of a Buffer Zone
-
-    for s in buffer_satellites:
-        # Calcolo eventi di passaggio
-        t, events = s[0].find_events(
-            OBSERVER, time, time_end, altitude_degrees=buffer_Phi
-        )
-        max_elevation = 0  # ? Masimo punto di elevazione del satellite
-
-        for ti, event in zip(t, events):
-            if event == 1:  # Max Alt
-                syst = getSystemFromSat(s[0], time=time)  # reference system
-                alt, az, distance = syst.altaz()
-
-                max_elevation = alt.degrees  # Elevazione in gradi
-                break
-        print(f"SAT: {s[0].name} - Elevation: {max_elevation} >= {min_elev_cone}")
-        # Verifica se il satellite raggiunge almeno la soglia del cono di osservazione
-        if max_elevation >= min_elev_cone:
-            selected_satellites.append((s[0], s[1], max_elevation))
-
-    return selected_satellites
-
-
-# ---------------------------------------------------------------------------- #
-
-
-def check_satellite_visibility(satellite, location, start, end):
-    # Intervallo di tempo con step di 1 minuto
-    times = ts.utc_range(start.utc_datetime(), end.utc_datetime(), timedelta(minutes=1))
-
-    # Trova elevazioni per ogni punto temporale
-    elevations = []
-    for t in times:
-        difference = satellite - location
-        topocentric = difference.at(t)
-        alt, _, _ = topocentric.altaz()
-        elevations.append((t, alt.degrees))
-
-    # Filtra le elevazioni tra 20° e 40° e verifica se superano i 40°
-    between_20_40 = any(20 <= alt <= 40 for _, alt in elevations)
-    exceeds_40 = any(alt > 40 for _, alt in elevations)
-
-    return between_20_40 and exceeds_40
