@@ -18,9 +18,9 @@ from skyfield.timelib import Time
 from skyfield.toposlib import GeographicPosition
 
 import globals
-from EdgeServer import EdgeServer
+from classes.EdgeServer import EdgeServer
 from enums import AccPointMode, GenConfigsOutput, tle_data
-from routing_Manager import manage_ogm_test, saveInfoInFile
+from routing_manager import manage_ogm_test, saveInfoInFile
 from user_based_topology import (
     OBSERVER,
     advance_time,

@@ -8,9 +8,9 @@ from matplotlib import cm
 from matplotlib import pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 
-PATH = "Generated_datasets/simulation_dataset.json"
-PATH_TASK = "Generated_datasets/generated_tasks_counter.json5"
-PLOT_PATH = "Dome_Plots/"
+PATH = "../result/OrbitAware_sim_SystemAP5/deadline_10/Energy_budget_100000/IMG_RES_bg_0.4_bcpui_0.35_bcpudi_0.25_am_0.3ah_0.5_avh_0.2_gh_0.7_gvh_0.3/Routing_bidirectional_True/seed_9973/r_algo_GREEDY/simulation_dataset.json"
+PATH_TASK = "../result/OrbitAware_sim_SystemAP5/deadline_10/Energy_budget_100000/IMG_RES_bg_0.4_bcpui_0.35_bcpudi_0.25_am_0.3ah_0.5_avh_0.2_gh_0.7_gvh_0.3/Routing_bidirectional_True/seed_9973/r_algo_GREEDY/generated_tasks_counter.json5"
+PLOT_PATH = "../Dome_Plots/"
 
 
 class Mode(StrEnum):

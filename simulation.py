@@ -1,7 +1,7 @@
 import experiments
 import globals
 import ILP_simulation
-from Task import Task
+from classes.Task import Task
 
 hop = 0  # Inizializza la variabile hop a zero
 

@@ -18,7 +18,7 @@ from skyfield.toposlib import GeographicPosition
 
 import globals
 from enums import AccPointMode, Topology, tle_data
-from Satellite import Satellite
+from classes.Satellite import Satellite
 from utils import colorize
 
 # Leggi il file di configurazione JSON

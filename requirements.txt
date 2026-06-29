@@ -7,3 +7,4 @@ pulp
 requests
 torch
 ruff
+matplotlib

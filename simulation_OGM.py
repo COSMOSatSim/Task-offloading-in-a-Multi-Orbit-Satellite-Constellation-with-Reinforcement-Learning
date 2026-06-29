@@ -13,7 +13,7 @@ import simpy
 
 import globals
 from enums import AccPointMode
-from Observer import Observer
+from classes.Observer import Observer
 from topology import distribute_ogm
 from user_based_topology import getObserverObj
 

@@ -10,17 +10,17 @@ import simpy
 import globals
 import ILP_simulation
 import simulation
-from EdgeServer import build_task_csv_path
+from classes.EdgeServer import build_task_csv_path
+from classes.Observer import Observer
+from classes.Task import convert_task_list_in_dict, findAlgorithm, generate_Tasks_Status
 from enums import AccPointMode
-from Observer import Observer
-from routing_Manager import load_saved_OGM, periodic_recall_Routing_monitor
+from routing_manager import load_saved_OGM, periodic_recall_Routing_monitor
 from SaveCurrentSATOnFile import saveTLEOnFile
 from simulation import generate_tasks
 from simulation_OGM import (
     process_OGM_enviroment_simulation,
     remove_first_30_configurations,
 )
-from Task import convert_task_list_in_dict, findAlgorithm, generate_Tasks_Status
 from topology import (
     build_configurations,
     get_global_mode,

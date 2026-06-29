@@ -61,6 +61,7 @@ def saveTLEOnFile() -> tle_data:
             sys.exit(colorize(f"Errore nel salvataggio del file: {e}", "red"))
     else:
         print("Nessun dato TLE disponibile per il salvataggio.")
+    return None
 
 
 def openTLEFromFile(file_path: str = "./data/tle_data.txt") -> tle_data:

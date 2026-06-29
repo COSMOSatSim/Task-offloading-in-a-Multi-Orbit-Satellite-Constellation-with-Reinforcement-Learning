@@ -7,7 +7,7 @@ from sec_ilp_snapshot_v3 import (
     solve_on_Ek,
     solve_on_Ek_hierarchical,
 )
-from Task import Task
+from classes.Task import Task
 
 config = globals.config
 resolution_config = globals.resolution_config

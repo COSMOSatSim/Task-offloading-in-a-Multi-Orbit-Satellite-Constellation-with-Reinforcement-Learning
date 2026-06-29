@@ -5,7 +5,7 @@ import simpy
 from skyfield.api import EarthSatellite
 
 import globals
-from Task import findAlgorithm
+from classes.Task import findAlgorithm
 from user_based_topology import getSystemFromSat
 from utils import sendTask
 

@@ -2,14 +2,14 @@
 import json5
 from skyfield.api import load, wgs84
 
-from Observer import Observer_Temp
+from classes.Observer import Observer_Temp
+from classes.Vessel import Vessel
 from SaveCurrentSATOnFile import openTLEFromFile
 from utils import colorize
-from Vessel import Vessel
 
 
 def load_vessels_settings(
-    name_vassel: str, file_path: str = "vessel_setting.json5"
+    name_vassel: str, file_path: str = "config/vessel_setting.json5"
 ) -> Vessel:
     """
     This function loads vessel settings from a JSON5 configuration file and returns a list of Vessel instances.
@@ -34,7 +34,7 @@ def load_vessels_settings(
         return vessel
 
 
-def load_obs_settings(file_path: str = "config.json5") -> Observer_Temp:
+def load_obs_settings(file_path: str = "config/config.json5") -> Observer_Temp:
     """
     This function loads observer settings from a JSON5 configuration file and returns an Observer instance.
     Args:

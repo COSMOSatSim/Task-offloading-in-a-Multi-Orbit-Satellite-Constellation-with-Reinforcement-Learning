@@ -8,12 +8,12 @@ def main():
 
     for seed in seeds:
         # Leggi il file di configurazione JSON
-        with open("config.json5") as config_file:
+        with open("config/config.json5") as config_file:
             config = json5.load(config_file)
 
         config["seed"] = seed
 
-        with open("config.json5", "w") as f:
+        with open("config/config.json5", "w") as f:
             json5.dump(config, f, indent=4)
 
         print(f"Eseguo main.py con seed {seed}")

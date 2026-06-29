@@ -12,9 +12,9 @@ import json
 import sys
 
 import globals
-from Observer import Observer
-from Ogm import Ogm
-from packet import Mode, Packet
+from classes.Observer import Observer
+from classes.Ogm import Ogm
+from classes.packet import Mode, Packet
 from user_based_topology import get_orbit_proximity
 from utils import colorize, sendTask
 
