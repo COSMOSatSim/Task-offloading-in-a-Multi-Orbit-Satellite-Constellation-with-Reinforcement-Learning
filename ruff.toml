@@ -1,0 +1,14 @@
+target-version = "py314"
+
+[lint]
+select = ["C4", "DTZ", "E", "ERA", "F", "I", "N", "PERF", "PIE", "PL", "PT", "Q", "RET", "SIM", "SLOT", "T10", "T20", "TID", "UP"]
+ignore = [
+    "E501",      # Line too long
+    "ERA001",    # Commented-out code
+    "PLR0912",   # Too many branches
+    "PLR0913",   # Too many arguments
+    "PLR0917",   # Too many positional arguments
+    "PLW3201",   # Bad string format
+    "T201",      # Print found
+]
+preview = false  # Disable preview to test

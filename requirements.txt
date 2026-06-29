@@ -5,3 +5,9 @@ numpy
 pandas
 pulp
 requests
+torch
+ruff
+matplotlib
+pulp
+gurobipy
+highspy
