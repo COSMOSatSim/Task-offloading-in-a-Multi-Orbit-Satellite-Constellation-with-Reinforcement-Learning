@@ -58,6 +58,12 @@ def getSystemFromSat(satellite, time, Geocentric=False):
     Returns:
         Geocentric or Topocentric: The reference system of the satellite at the given time.
     """
+    # Check if this is a StaticSatellite
+    from src.classes.StaticSatellite import StaticSatellite
+    if isinstance(satellite, StaticSatellite):
+        # For static satellites, just return the position
+        return satellite.at(time)
+    
     if Geocentric:  # Satellite Position from the Center of Earth
         return satellite.at(time)  # return geocentric system
     # Satellite Position from the Observer Position
@@ -72,15 +78,24 @@ def get_orbit_proximity(sat1, sat2, t):
     Calculates the distance between two satellites in kilometers.
 
     Args:
-        satellite1: EarthSatellite object representing the first satellite.
-        satellite2: EarthSatellite object representing the second satellite.
+        satellite1: EarthSatellite or StaticSatellite object representing the first satellite.
+        satellite2: EarthSatellite or StaticSatellite object representing the second satellite.
         timestamp: Skyfield Time object representing the moment of calculation.
 
     Returns: The distance between the two satellites in kilometers.
     """
-    # Get geocentric positions in km
-    pos_sat1 = getSystemFromSat(sat1, t, True).position.km
-    pos_sat2 = getSystemFromSat(sat2, t, True).position.km
+    from src.classes.StaticSatellite import StaticSatellite
+    
+    # Handle StaticSatellite objects
+    if isinstance(sat1, StaticSatellite):
+        pos_sat1 = sat1.at(t).position.km
+    else:
+        pos_sat1 = getSystemFromSat(sat1, t, True).position.km
+    
+    if isinstance(sat2, StaticSatellite):
+        pos_sat2 = sat2.at(t).position.km
+    else:
+        pos_sat2 = getSystemFromSat(sat2, t, True).position.km
 
     # Extraction of coordinate components
     x1, y1, z1 = pos_sat1
@@ -97,6 +112,13 @@ def filterSatellitesInView(satellite, t):
     Output: Boolean value | True : sat is coming in our direction
                           | False : sat is not coming in our direction
     """
+    from src.classes.StaticSatellite import StaticSatellite
+    
+    # Static satellites don't move, so they're always "in view" (or always not)
+    # For simplicity, return True for static satellites so they can be selected as APs
+    if isinstance(satellite, StaticSatellite):
+        return True
+    
     sys = getSystemFromSat(satellite, t)
 
     velocity = sys.velocity

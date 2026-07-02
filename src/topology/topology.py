@@ -102,13 +102,27 @@ def find_satellite_events(satellite, t0):
     """
     Finds the events for a satellite between two times.
     Args:
-        satellite (EarthSatellite): The satellite for which to find events.
+        satellite (EarthSatellite or StaticSatellite): The satellite for which to find events.
         t0 (datetime): Reference time of start.
         t1 (datetime): The end time for finding events.
 
     Returns:
         dict : info about life of the satellite
     """
+    from src.classes.StaticSatellite import StaticSatellite
+    
+    # Static satellites are always visible, so give them a long life
+    if isinstance(satellite, StaticSatellite):
+        # For static satellites, they never set, so give them a very long life
+        long_life_seconds = 10 * 365 * 24 * 3600  # 10 years in seconds
+        return {
+            "AOS": t0.utc_strftime('%Y-%m-%d %H:%M:%S'),
+            "Max-El": t0.utc_strftime('%Y-%m-%d %H:%M:%S'),
+            "LOS": None,
+            "life_seconds": long_life_seconds,
+            "time_until_set_seconds": long_life_seconds,
+        }
+    
     t_end = ts.utc(
         t0.utc_datetime()
         + timedelta(minutes=config["Interval_future_event_prediction"])
@@ -637,6 +651,9 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
     Returns:
         None
     """
+    from src.classes.StaticSatellite import StaticSatellite, create_static_meo_geo_satellites
+    from skyfield.api import load
+    from src.utils.utils import getLatency
 
     global_access_point = []  # futuri acc_points
 
@@ -742,6 +759,83 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
                     config["available_bandwidth"]["max"],
                 ),
             )
+    
+    # Add static MEO and GEO satellites
+    if config.get("use_static_meo_geo", False):
+        static_satellites = create_static_meo_geo_satellites()
+        ts = load.timescale()
+        t = globals.ist_in_conf if globals.ist_in_conf else ts.now()
+        
+        for sat_wrapper in static_satellites:
+            # sat_wrapper is a Satellite object with a StaticSatellite inside
+            static_sat = sat_wrapper.satellite  # This is our StaticSatellite
+            
+            # Create an EdgeServer for this static satellite
+            # Since static satellites don't set, give them a very long orbitalSunset
+            long_life = 10 * 365 * 24 * 3600  # 10 years in seconds
+            
+            edge_server = EdgeServer(
+                env,
+                static_sat.name,
+                static_sat,  # Pass the StaticSatellite directly
+                long_life,
+                False,  # is_acc_point (static satellites are not access points for now)
+                90.0,  # elev_angle - static satellites above Rome have high elevation
+            )
+            
+            # Add to edge_servers list
+            edge_servers.append(edge_server)
+            server_dict[edge_server.name] = edge_server
+            
+            # Compute neighbors for the static satellite
+            # Find all edge_servers (LEO + static) that are within communication range
+            from src.topology.user_based_topology import get_orbit_proximity
+            from src.utils.utils import getLatency
+            
+            static_server_neighbors = []
+            for existing_server in edge_servers:
+                if existing_server == edge_server:
+                    continue
+                
+                # Check distance between static_sat and existing_server.satellite
+                dist = get_orbit_proximity(
+                    static_sat, existing_server.satellite, t
+                )
+                
+                # If within communication range, add as neighbor
+                if dist < config.get("Laser_Communication_Range", 50000):
+                    latency = getLatency(dist)
+                    static_server_neighbors.append((existing_server.name, dist, latency))
+            
+            # Add neighbors to the static satellite's EdgeServer
+            for n in static_server_neighbors:
+                neighbor_name = n[0]
+                # neighbor_dist = n[1]  # Not used
+                neighbor_latency = n[2]
+                
+                neighbor_server = server_dict.get(neighbor_name)
+                if neighbor_server:
+                    edge_server.add_neighbor(
+                        neighbor_server,
+                        1,
+                        neighbor_latency,
+                        globals.rnd.uniform(
+                            config["available_bandwidth"]["min"],
+                            config["available_bandwidth"]["max"],
+                        ),
+                    )
+                    # Add reverse neighbor relationship
+                    # The existing LEO server should also know about the static satellite
+                    neighbor_server.add_neighbor(
+                        edge_server,
+                        1,
+                        neighbor_latency,
+                        globals.rnd.uniform(
+                            config["available_bandwidth"]["min"],
+                            config["available_bandwidth"]["max"],
+                        ),
+                    )
+    
     # Trovo i nuovi acc_points
     counter_acc_found = 0
     for server in edge_servers:

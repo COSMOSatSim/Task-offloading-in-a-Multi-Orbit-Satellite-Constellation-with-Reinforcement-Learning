@@ -1,0 +1,220 @@
+"""
+Static Satellite class for MEO and GEO satellites.
+
+This module provides a StaticSatellite class that mimics EarthSatellite behavior
+but returns fixed positions at specified altitudes. Useful for simulating
+static MEO and GEO satellites without requiring TLE data.
+"""
+
+import numpy as np
+from skyfield.api import load
+
+
+class StaticPosition:
+    """
+    A simple class that holds a fixed geocentric position and provides
+    a Skyfield-like interface for compatibility with the rest of the codebase.
+    """
+    
+    def __init__(self, position_km, velocity_km_per_s=None):
+        """
+        Initialize a static position.
+        
+        Args:
+            position_km: 3-element array/list of [x, y, z] position in km (geocentric)
+            velocity_km_per_s: Optional 3-element velocity vector (defaults to zero)
+        """
+        self.position_km = np.array(position_km, dtype=float)
+        if velocity_km_per_s is None:
+            self.velocity_km_per_s = np.array([0.0, 0.0, 0.0])
+        else:
+            self.velocity_km_per_s = np.array(velocity_km_per_s, dtype=float)
+        
+        # Create a simple position object that has the expected attributes
+        self._position = type('Position', (), {
+            'km': self.position_km,
+            'm': self.position_km * 1000,
+        })()
+        
+        self._velocity = type('Velocity', (), {
+            'km_per_s': self.velocity_km_per_s,
+            'm_per_s': self.velocity_km_per_s * 1000,
+        })()
+    
+    @property
+    def position(self):
+        return self._position
+    
+    @property
+    def velocity(self):
+        return self._velocity
+
+
+class StaticSatellite:
+    """
+    A mock EarthSatellite that returns fixed positions.
+    
+    This class provides the same interface as skyfield.api.EarthSatellite
+    but returns static positions instead of computing orbital positions from TLE.
+    Compatible with the Satellite wrapper class.
+    """
+    
+    def __init__(self, name, altitude_km, longitude_deg=0.0, latitude_deg=0.0):
+        """
+        Initialize a static satellite at a fixed position.
+        
+        Args:
+            name: Name/ID of the satellite
+            altitude_km: Altitude above Earth's surface in km
+            longitude_deg: Longitude in degrees (for positioning)
+            latitude_deg: Latitude in degrees (for positioning)
+        """
+        self.name = name
+        self.altitude_km = altitude_km
+        self.longitude_deg = longitude_deg
+        self.latitude_deg = latitude_deg
+        
+        # Earth's radius in km
+        EARTH_RADIUS_KM = 6371.0
+        
+        # Calculate geocentric position
+        # Convert lat/lon to radians
+        lat_rad = np.radians(self.latitude_deg)
+        lon_rad = np.radians(self.longitude_deg)
+        
+        # Geocentric radius (Earth radius + altitude)
+        r = EARTH_RADIUS_KM + altitude_km
+        
+        # Convert to Cartesian coordinates
+        x = r * np.cos(lat_rad) * np.cos(lon_rad)
+        y = r * np.cos(lat_rad) * np.sin(lon_rad)
+        z = r * np.sin(lat_rad)
+        
+        self._position_km = np.array([x, y, z])
+        
+        # Zero velocity for static satellites
+        self._velocity_km_per_s = np.array([0.0, 0.0, 0.0])
+        
+        # Store timescale for compatibility
+        self._ts = load.timescale()
+        
+        # Create mock model
+        self.model = type('Model', (), {'satnum': hash(name) % 100000})()
+    
+    def at(self, t):
+        """
+        Return the position at time t (always the same for static satellites).
+        
+        Args:
+            t: Skyfield Time object
+            
+        Returns:
+            StaticPosition with position and velocity attributes
+        """
+        return StaticPosition(self._position_km, self._velocity_km_per_s)
+    
+    def __sub__(self, observer):
+        """
+        Subtract observer position to get topocentric reference.
+        Returns a new StaticSatellite positioned relative to the observer.
+        """
+        # For static satellites, we return self
+        # The actual topocentric calculation is done elsewhere
+        return self
+    
+    def find_events(self, observer, t_start, t_end, altitude_degrees=0):
+        """
+        Mock find_events - static satellites are always visible.
+        Returns empty arrays as static satellites don't rise/set.
+        """
+        return np.array([]), []
+
+
+def create_static_meo_geo_satellites():
+    """
+    Create static MEO and GEO satellites visible from Rome.
+    
+    For satellites to be visible from Rome with high elevation (> 40°),
+    they need to be positioned at high elevation angles. For very high
+    altitude satellites (MEO at 20,000 km, GEO at 35,786 km), we position
+    them slightly offset from directly above Rome to ensure they're in the
+    dome (elevation > Phi_max) but spread out for connectivity.
+    
+    Returns:
+        list: List of Satellite wrapper objects for static MEO/GEO satellites
+    """
+    from src.core import globals
+    from src.classes.Satellite import Satellite
+    from skyfield.api import wgs84, load
+    
+    config = globals.config
+    
+    # Rome's coordinates
+    rome_lat = config["locations"]["Roma"]["lat"]  # 41.8967
+    rome_lon = config["locations"]["Roma"]["lon"]  # 12.4822
+    
+    # Observer position for distance calculations
+    observer = wgs84.latlon(rome_lat, rome_lon)
+    ts = load.timescale()
+    
+    all_static_sats = []
+    
+    # MEO Satellites (20,000 km altitude)
+    num_meo = 9
+    meo_altitude = config.get("MEO_altitude_km", 20000.0)
+    
+    # Position MEO satellites in a small circle around Rome's zenith
+    # Small variations in longitude to spread them out while maintaining high elevation
+    for i in range(num_meo):
+        # Small longitude offset (within ±5 degrees of Rome)
+        longitude = rome_lon + (i * 10.0) - 40.0
+        # Small latitude offset
+        latitude = rome_lat + ((i % 3) - 1) * 2.0
+        
+        name = f"MEO-{i+1:02d}"
+        static_sat = StaticSatellite(name, meo_altitude, longitude, latitude)
+        
+        # Calculate distance from Rome using position vectors
+        sat_pos = static_sat.at(ts.now()).position.km
+        obs_pos = observer.at(ts.now()).position.km
+        distance_km = float(np.linalg.norm(sat_pos - obs_pos))
+        
+        # Create a Satellite wrapper (same as for TLE-based satellites)
+        wrapped_sat = Satellite(
+            static_sat,
+            distance_km,
+            (name, f"FAKE-TLE-1-{name}", f"FAKE-TLE-2-{name}"),
+            False  # is_acc_point
+        )
+        all_static_sats.append(wrapped_sat)
+    
+    # GEO Satellites (35,786 km altitude)
+    num_geo = 3
+    geo_altitude = config.get("GEO_altitude_km", 35786.0)
+    
+    # Position GEO satellites also near Rome's zenith for high elevation
+    geo_offsets = [(-2.0, -2.0), (0.0, 0.0), (2.0, 2.0)]  # (lat_offset, lon_offset)
+    
+    for i in range(num_geo):
+        lat_offset, lon_offset = geo_offsets[i]
+        longitude = rome_lon + lon_offset
+        latitude = rome_lat + lat_offset
+        
+        name = f"GEO-{i+1:02d}"
+        static_sat = StaticSatellite(name, geo_altitude, longitude, latitude)
+        
+        # Calculate distance from Rome
+        sat_pos = static_sat.at(ts.now()).position.km
+        obs_pos = observer.at(ts.now()).position.km
+        distance_km = float(np.linalg.norm(sat_pos - obs_pos))
+        
+        # Create a Satellite wrapper
+        wrapped_sat = Satellite(
+            static_sat,
+            distance_km,
+            (name, f"FAKE-TLE-1-{name}", f"FAKE-TLE-2-{name}"),
+            False  # is_acc_point
+        )
+        all_static_sats.append(wrapped_sat)
+    
+    return all_static_sats
