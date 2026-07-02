@@ -63,7 +63,19 @@ class EdgeServer:
         self.C_sen_min = C_sen_cfg.get("min", 1e7)
         self.C_sen_max = C_sen_cfg.get("max", 1e10)
 
-        self.C_sen = globals.rnd.uniform(self.C_sen_min, self.C_sen_max)
+        # Get base C_sen from config range
+        base_C_sen = globals.rnd.uniform(self.C_sen_min, self.C_sen_max)
+        
+        # Apply multiplier based on satellite type (MEO/GEO get boost)
+        from src.classes.StaticSatellite import get_csen_multiplier
+        multiplier = get_csen_multiplier(satellite)
+        self.C_sen = base_C_sen * multiplier
+        
+        # Debug logging for satellite capabilities
+        sat_type = "LEO"
+        if multiplier > 1.0:
+            sat_type = "MEO" if abs(multiplier - 1.35) < 0.01 else "GEO"
+        print(f"[EdgeServer {name}] Type: {sat_type}, C_sen: {self.C_sen:.2e} ({multiplier}x baseline)")
 
         self.tasks = []  # Lista task da Spedire
         self.dead_tasks = []  # Lista dei Task Morti (TTL = 0)
