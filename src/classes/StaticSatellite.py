@@ -130,6 +130,101 @@ class StaticSatellite:
         return np.array([]), []
 
 
+def get_satellite_altitude(satellite):
+    """
+    Get the altitude of a satellite in km.
+    
+    Args:
+        satellite: EarthSatellite or StaticSatellite object
+        
+    Returns:
+        float: Altitude in km, or None if cannot be determined
+    """
+    from src.classes.StaticSatellite import StaticSatellite
+    
+    if isinstance(satellite, StaticSatellite):
+        return satellite.altitude_km
+    
+    # For EarthSatellite, we can't easily get altitude from the object itself
+    # without TLE parsing. For now, return None and use config defaults.
+    return None
+
+
+def get_communication_range(sat1, sat2):
+    """
+    Get the communication range between two satellites based on their types.
+    
+    Args:
+        sat1: First satellite (EarthSatellite or StaticSatellite)
+        sat2: Second satellite (EarthSatellite or StaticSatellite)
+        
+    Returns:
+        float: Maximum communication range in km
+    """
+    from src.classes.StaticSatellite import StaticSatellite
+    from src.core import globals
+    
+    config = globals.config
+    
+    # Determine types
+    sat1_is_static = isinstance(sat1, StaticSatellite)
+    sat2_is_static = isinstance(sat2, StaticSatellite)
+    
+    # Get altitudes if available
+    alt1 = get_satellite_altitude(sat1)
+    alt2 = get_satellite_altitude(sat2)
+    
+    # If both are LEO (non-static, so from TLE), use LEO-LEO range
+    if not sat1_is_static and not sat2_is_static:
+        return config.get("Laser_Communication_Range", 659)
+    
+    # If one or both are static, determine based on altitude
+    # MEO altitude
+    meo_alt = config.get("MEO_altitude_km", 20000)
+    geo_alt = config.get("GEO_altitude_km", 35786)
+    leo_alt = config.get("LEO_orbit", 300)
+    
+    # Helper to classify a satellite
+    def classify_sat(alt):
+        if alt is None:
+            return "LEO"  # Assume TLE satellites are LEO
+        if abs(alt - meo_alt) < 1000:
+            return "MEO"
+        if abs(alt - geo_alt) < 1000:
+            return "GEO"
+        if alt < 2000:
+            return "LEO"
+        return "UNKNOWN"
+    
+    type1 = classify_sat(alt1)
+    type2 = classify_sat(alt2)
+    
+    # Return the appropriate range
+    # Order: LEO, MEO, GEO
+    types = sorted([type1, type2])
+    
+    if types == ["LEO", "LEO"]:
+        return config.get("Laser_Communication_Range", 659)
+    elif types == ["LEO", "MEO"] or types == ["MEO", "LEO"]:
+        # LEO-MEO: ~20,000 km
+        return 25000
+    elif types == ["LEO", "GEO"] or types == ["GEO", "LEO"]:
+        # LEO-GEO: ~36,000 km
+        return 36000
+    elif types == ["MEO", "MEO"]:
+        # MEO-MEO: ~4,000 km (with our spacing)
+        return 4000
+    elif types == ["MEO", "GEO"] or types == ["GEO", "MEO"]:
+        # MEO-GEO: ~16,000 km
+        return 16000
+    elif types == ["GEO", "GEO"]:
+        # GEO-GEO: ~7,000 km
+        return 7000
+    else:
+        # Fallback: use a large range
+        return 50000
+
+
 def create_static_meo_geo_satellites():
     """
     Create static MEO and GEO satellites visible from Rome.

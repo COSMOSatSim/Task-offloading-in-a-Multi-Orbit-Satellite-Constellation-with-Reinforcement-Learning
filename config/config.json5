@@ -81,7 +81,7 @@
   LEO_orbit: 300,
   Phi_max: 40,
   Phi_buffer: 15,
-  Laser_Communication_Range: 50000,
+  Laser_Communication_Range: 659,
   MEO_altitude_km: 20000,
   GEO_altitude_km: 35786,
   use_static_meo_geo: true,

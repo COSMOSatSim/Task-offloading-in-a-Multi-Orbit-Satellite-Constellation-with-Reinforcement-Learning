@@ -790,6 +790,7 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
             # Compute neighbors for the static satellite
             # Find all edge_servers (LEO + static) that are within communication range
             from src.topology.user_based_topology import get_orbit_proximity
+            from src.classes.StaticSatellite import get_communication_range
             from src.utils.utils import getLatency
             
             static_server_neighbors = []
@@ -802,8 +803,11 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
                     static_sat, existing_server.satellite, t
                 )
                 
+                # Get tiered communication range
+                comm_range = get_communication_range(static_sat, existing_server.satellite)
+                
                 # If within communication range, add as neighbor
-                if dist < config.get("Laser_Communication_Range", 50000):
+                if dist < comm_range:
                     latency = getLatency(dist)
                     static_server_neighbors.append((existing_server.name, dist, latency))
             

@@ -456,6 +456,7 @@ def compute_distances_from_target_satellite(sat, closerSatellite_Sorted, t):
 
     :return: List of tuples containing satellites and their distances from the target satellite.
     """
+    from src.classes.StaticSatellite import get_communication_range
 
     vector_Sat_Topology = []
     for i in range(len(closerSatellite_Sorted)):
@@ -465,7 +466,11 @@ def compute_distances_from_target_satellite(sat, closerSatellite_Sorted, t):
             proximity = get_orbit_proximity(
                 sat.satellite, closerSatellite_Sorted[i].satellite, t
             )
-            if proximity < config["Laser_Communication_Range"]:  # Check laser distance
+            # Use tiered communication range based on satellite types
+            comm_range = get_communication_range(
+                sat.satellite, closerSatellite_Sorted[i].satellite
+            )
+            if proximity < comm_range:  # Check laser distance
                 latency = getLatency(proximity)  # Calculate latency
                 vector_Sat_Topology.append(
                     (closerSatellite_Sorted[i].satellite.name, proximity, latency)
