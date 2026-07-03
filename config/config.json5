@@ -103,8 +103,8 @@
     BATMAN: false,
     GREEDY: true,
     DSR: false,
+    ROUND_ROBIN: false,
   },
-  use_multi_tier_round_robin: false,
   ilp_weights: {
     w_e: 0.3,
     w_R: 0.7,

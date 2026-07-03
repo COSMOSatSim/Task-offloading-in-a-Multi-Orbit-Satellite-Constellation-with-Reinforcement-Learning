@@ -22,6 +22,7 @@ resolution = globals.resolution_config
 BATMAN = config["Routing_algorithm"]["BATMAN"]
 GREEDY = config["Routing_algorithm"]["GREEDY"]
 DSR = config["Routing_algorithm"]["DSR"]
+ROUND_ROBIN = config["Routing_algorithm"]["ROUND_ROBIN"]
 
 
 class Task:

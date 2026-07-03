@@ -14,6 +14,7 @@ config = globals.config
 BATMAN = globals.config["Routing_algorithm"]["BATMAN"]
 GREEDY = globals.config["Routing_algorithm"]["GREEDY"]
 DSR = globals.config["Routing_algorithm"]["DSR"]
+ROUND_ROBIN = globals.config["Routing_algorithm"]["ROUND_ROBIN"]
 
 
 class EdgeServer:
@@ -570,6 +571,15 @@ class EdgeServer:
                             print(
                                 f"[{task.id}] {task.dest_node} Route temporaneamente Sconosciuta"
                             )
+                    
+                    # ROUND_ROBIN routing - uses multi-tier round robin neighbor selection
+                    if ROUND_ROBIN:
+                        from src.routing.multi_tier_round_robin import select_neighbor_round_robin
+                        round_robin_neighbor = select_neighbor_round_robin(self, self.neighbors, task)
+                        if round_robin_neighbor:
+                            yield from sendTask(env, task, self, round_robin_neighbor, "ROUND_ROBIN")
+                            continue
+                    
                     if BATMAN and GREEDY:
                         if max_neighbor:
                             yield from sendTask(env, task, self, max_neighbor, "BATMAN")
@@ -582,6 +592,13 @@ class EdgeServer:
 
                     elif GREEDY:
                         yield from self.greedy_approach(env, task)
+                    
+                    elif ROUND_ROBIN:
+                        # This shouldn't be reached since ROUND_ROBIN is handled above
+                        from src.routing.multi_tier_round_robin import select_neighbor_round_robin
+                        round_robin_neighbor = select_neighbor_round_robin(self, self.neighbors, task)
+                        if round_robin_neighbor:
+                            yield from sendTask(env, task, self, round_robin_neighbor, "ROUND_ROBIN")
 
         # else:
         # print(f"{self.name} NON HA PIù VICINI AI QUALI TRASMETTERE elev: {self.elev_angle}°")
