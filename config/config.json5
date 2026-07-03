@@ -101,9 +101,9 @@
   corridor_angle: 10.0,
   Routing_algorithm: {
     BATMAN: false,
-    GREEDY: true,
+    GREEDY: false,
     DSR: false,
-    ROUND_ROBIN: false,
+    ROUND_ROBIN: true,
   },
   ilp_weights: {
     w_e: 0.3,

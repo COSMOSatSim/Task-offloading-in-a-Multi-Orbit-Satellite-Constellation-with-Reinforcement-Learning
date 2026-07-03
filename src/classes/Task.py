@@ -174,16 +174,18 @@ def get_algo_percentages(t):
 
 def findAlgorithm():
 
-    if BATMAN and GREEDY and not DSR:
+    if BATMAN and GREEDY and not DSR and not ROUND_ROBIN:
         return "DINAMICO"
-    if BATMAN and not GREEDY and not DSR:
+    if BATMAN and not GREEDY and not DSR and not ROUND_ROBIN:
         return "BATMAN"
-    if GREEDY and not BATMAN and not DSR:
+    if GREEDY and not BATMAN and not DSR and not ROUND_ROBIN:
         return "GREEDY"
-    if DSR and not BATMAN and not GREEDY:
+    if DSR and not BATMAN and not GREEDY and not ROUND_ROBIN:
         return "DSR"
+    if ROUND_ROBIN and not BATMAN and not GREEDY and not DSR:
+        return "ROUND_ROBIN"
     sys.exit(
-        f"C'è un problema con gli algoritmi: DSR:{DSR} GREEDY:{GREEDY} BATMAN:{BATMAN}"
+        f"C'è un problema con gli algoritmi: DSR:{DSR} GREEDY:{GREEDY} BATMAN:{BATMAN} ROUND_ROBIN:{ROUND_ROBIN}"
     )
 
 
