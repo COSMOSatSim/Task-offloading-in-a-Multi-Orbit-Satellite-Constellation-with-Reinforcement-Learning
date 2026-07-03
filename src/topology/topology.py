@@ -764,7 +764,7 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
     if config.get("use_static_meo_geo", False):
         static_satellites = create_static_meo_geo_satellites()
         ts = load.timescale()
-        t = globals.ist_in_conf if globals.ist_in_conf else ts.now()
+        t = globals.ist_in_conf if globals.ist_in_conf is not None else ts.now()
         
         for sat_wrapper in static_satellites:
             # sat_wrapper is a Satellite object with a StaticSatellite inside

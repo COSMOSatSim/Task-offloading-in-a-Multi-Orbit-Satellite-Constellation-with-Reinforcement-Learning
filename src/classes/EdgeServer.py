@@ -661,7 +661,24 @@ class EdgeServer:
 
         # 6) score pesato: vogliamo massimizzare beneficio (B_normalized) e minimizzare ritardo (W_norm)
         score = w_e * B_normalized - w_R * W_norm
-        return score
+        
+        # --------------------------------------------------
+        # MULTI-TIER GREEDY: Apply tier bonus for computational tasks
+        # --------------------------------------------------
+        # Get satellite type (LEO, MEO, GEO) based on altitude
+        from src.classes.StaticSatellite import get_satellite_type
+        sat_type = get_satellite_type(self.satellite)
+        
+        # Apply bonus for CPU-intensive tasks on higher tiers
+        tier_bonus = 0.0
+        if task_type in ("CPU_Intensive", "CPU_and_Data_Intensive"):
+            if sat_type == "GEO":
+                tier_bonus = 0.3  # Prefer GEO for CPU tasks
+            elif sat_type == "MEO":
+                tier_bonus = 0.2  # Prefer MEO over LEO for CPU tasks
+        
+        # Return enhanced score with tier bonus
+        return score + tier_bonus
 
 
 def find_OGM_intersection(ogm_table, neighbors, task):
