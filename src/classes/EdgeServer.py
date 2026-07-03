@@ -635,8 +635,25 @@ class EdgeServer:
                 file_size_bytes, bandwidth_Bps, config.get("Ptrasm", 1.0)
             )
 
-        # 4) verifica vincoli (deadline e energia disponibile)
-        if R_predicted > D_r or (eps_cpu + eps_net) > self.energy:
+        # --------------------------------------------------
+        # MULTI-TIER DEADLINE: Apply deadline multipliers for MEO/GEO satellites
+        # --------------------------------------------------
+        # Get satellite type (LEO, MEO, GEO) based on altitude
+        from src.classes.StaticSatellite import get_satellite_type
+        sat_type = get_satellite_type(self.satellite)
+        
+        # Apply deadline multiplier based on satellite type
+        deadline_multiplier = 1.0  # Default for LEO
+        if sat_type == "MEO":
+            deadline_multiplier = config.get("deadline_multiplier_MEO", 2.0)
+        elif sat_type == "GEO":
+            deadline_multiplier = config.get("deadline_multiplier_GEO", 3.0)
+        
+        # Adjust effective deadline for this satellite type
+        effective_D_r = D_r * deadline_multiplier
+        
+        # 4) verifica vincoli (deadline e energia disponibile) con deadline aggiustato
+        if R_predicted > effective_D_r or (eps_cpu + eps_net) > self.energy:
             return -float("inf")  # non accettabile
 
         # 5) normalizzazione
@@ -648,8 +665,8 @@ class EdgeServer:
             # significa che tutti sono scarichi. B_normalized è 0.
             B_normalized = 0.0
 
-        # normalizziamo W rispetto alla deadline D_r (evita divisione per zero)
-        denom = D_r if D_r > 0 else 1.0
+        # normalizziamo W rispetto alla deadline efficace (evita divisione per zero)
+        denom = effective_D_r if effective_D_r > 0 else 1.0
         if task_type in ("Generic_Service", "CPU_Intensive"):
             W_norm = Wc / denom
         elif task_type == "Batch":
@@ -665,10 +682,6 @@ class EdgeServer:
         # --------------------------------------------------
         # MULTI-TIER GREEDY: Apply tier bonus for computational tasks
         # --------------------------------------------------
-        # Get satellite type (LEO, MEO, GEO) based on altitude
-        from src.classes.StaticSatellite import get_satellite_type
-        sat_type = get_satellite_type(self.satellite)
-        
         # Apply bonus for CPU-intensive tasks on higher tiers
         tier_bonus = 0.0
         if task_type in ("CPU_Intensive", "CPU_and_Data_Intensive"):

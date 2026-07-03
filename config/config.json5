@@ -9,6 +9,8 @@
   access_point: 5,
   arrival_time_exponential: 0.5,
   deadline: 10,
+  deadline_multiplier_MEO: 2.0,
+  deadline_multiplier_GEO: 3.0,
   initial_energy: 100000,
   C_sen: {
     min: 10000000.0,
@@ -102,6 +104,7 @@
     GREEDY: true,
     DSR: false,
   },
+  use_multi_tier_round_robin: false,
   ilp_weights: {
     w_e: 0.3,
     w_R: 0.7,

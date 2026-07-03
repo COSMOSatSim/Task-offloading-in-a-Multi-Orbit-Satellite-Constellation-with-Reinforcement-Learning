@@ -779,7 +779,7 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
                 static_sat.name,
                 static_sat,  # Pass the StaticSatellite directly
                 long_life,
-                False,  # is_acc_point (static satellites are not access points for now)
+                False,  # is_acc_point (static satellites cannot be access points)
                 90.0,  # elev_angle - static satellites above Rome have high elevation
             )
             

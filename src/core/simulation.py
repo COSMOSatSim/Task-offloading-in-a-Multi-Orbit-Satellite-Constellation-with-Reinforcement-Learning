@@ -834,9 +834,15 @@ def generate_tasks(
         temp_task_data["deadline"] = D_r
 
         best_server = None
-        best_score = float("-inf")
-        for server in globals.global_access_point:
-            score = server.get_selection_score(
+        
+        # Check if multi-tier round robin is enabled
+        use_round_robin = config.get("use_multi_tier_round_robin", False)
+        
+        if use_round_robin:
+            # Use multi-tier round robin selection
+            from src.routing.multi_tier_round_robin import select_server_multi_tier_rr
+            best_server = select_server_multi_tier_rr(
+                globals.global_access_point,
                 temp_task_data["type"],
                 d_cpu=d_cpu,
                 d_net=d_net_predicted,
@@ -845,9 +851,22 @@ def generate_tasks(
                 file_size_bytes=data_bytes,
                 bandwidth_Bps=bw_Bps,
             )
-            if score > best_score:
-                best_score = score
-                best_server = server
+        else:
+            # Use original score-based selection
+            best_score = float("-inf")
+            for server in globals.global_access_point:
+                score = server.get_selection_score(
+                    temp_task_data["type"],
+                    d_cpu=d_cpu,
+                    d_net=d_net_predicted,
+                    D_r=D_r,
+                    energy_budget_max=max_energy,
+                    file_size_bytes=data_bytes,
+                    bandwidth_Bps=bw_Bps,
+                )
+                if score > best_score:
+                    best_score = score
+                    best_server = server
 
         if best_server is None:
             print(f"[Task {task_id}] Nessun server scelto in base all'euristica.")
