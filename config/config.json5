@@ -86,7 +86,7 @@
   MEO_altitude_km: 20000,
   GEO_altitude_km: 35786,
   num_MEO_satellites: 9,
-  num_GEO_satellites; 3,
+  num_GEO_satellites: 3,
   use_static_meo_geo: true,
   Build_Configurations: false,
   redistribuite_OGM: true,
