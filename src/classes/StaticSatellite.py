@@ -9,7 +9,6 @@ static MEO and GEO satellites without requiring TLE data.
 import numpy as np
 from skyfield.api import load
 
-
 class StaticPosition:
     """
     A simple class that holds a fixed geocentric position and provides
@@ -258,13 +257,13 @@ def get_communication_range(sat1, sat2):
 
 def create_static_meo_geo_satellites():
     """
-    Create static MEO and GEO satellites visible from Rome.
+    Create static MEO and GEO satellites with realistic orbital positions.
     
-    For satellites to be visible from Rome with high elevation (> 40°),
-    they need to be positioned at high elevation angles. For very high
-    altitude satellites (MEO at 20,000 km, GEO at 35,786 km), we position
-    them slightly offset from directly above Rome to ensure they're in the
-    dome (elevation > Phi_max) but spread out for connectivity.
+    GEO satellites: Positioned at 120° intervals around the equator for global
+    coverage, with one satellite above Rome's longitude.
+    
+    MEO satellites: Positioned in a Walker Delta constellation with zero inclination,
+    3 orbital planes spaced 120° apart, and 3 equidistant satellites per plane.
     
     Returns:
         list: List of Satellite wrapper objects for static MEO/GEO satellites
@@ -286,45 +285,54 @@ def create_static_meo_geo_satellites():
     all_static_sats = []
     
     # MEO Satellites (20,000 km altitude)
-    num_meo = 9
+    num_meo = config.get("num_MEO_satellites", 9)
     meo_altitude = config.get("MEO_altitude_km", 20000.0)
     
-    # Position MEO satellites in a small circle around Rome's zenith
-    # Small variations in longitude to spread them out while maintaining high elevation
-    for i in range(num_meo):
-        # Small longitude offset (within ±5 degrees of Rome)
-        longitude = rome_lon + (i * 10.0) - 40.0
-        # Small latitude offset
-        latitude = rome_lat + ((i % 3) - 1) * 2.0
+    # MEO satellites in Walker Delta constellation: 3 planes, 3 sats/plane, zero inclination
+    num_planes = 3
+    sats_per_plane = num_meo // num_planes
+    
+    for plane in range(num_planes):
+        # RAAN for this plane (0°, 120°, 240°)
+        raan = plane * (360.0 / num_planes)
         
-        name = f"MEO-{i+1:02d}"
-        static_sat = StaticSatellite(name, meo_altitude, longitude, latitude)
-        
-        # Calculate distance from Rome using position vectors
-        sat_pos = static_sat.at(ts.now()).position.km
-        obs_pos = observer.at(ts.now()).position.km
-        distance_km = float(np.linalg.norm(sat_pos - obs_pos))
-        
-        # Create a Satellite wrapper (same as for TLE-based satellites)
-        wrapped_sat = Satellite(
-            static_sat,
-            distance_km,
-            (name, f"FAKE-TLE-1-{name}", f"FAKE-TLE-2-{name}"),
-            False  # is_acc_point
-        )
-        all_static_sats.append(wrapped_sat)
+        for sat_in_plane in range(sats_per_plane):
+            # Mean anomaly for this satellite in the plane
+            mean_anomaly = sat_in_plane * (360.0 / sats_per_plane)
+            
+            # For zero inclination equatorial orbit: longitude = RAAN + mean_anomaly
+            longitude = raan + mean_anomaly
+            latitude = 0.0  # Zero inclination
+            
+            index = plane * sats_per_plane + sat_in_plane
+            name = f"MEO-{index+1:02d}"
+            static_sat = StaticSatellite(name, meo_altitude, longitude, latitude)
+            
+            # Calculate distance from Rome using position vectors
+            sat_pos = static_sat.at(ts.now()).position.km
+            obs_pos = observer.at(ts.now()).position.km
+            distance_km = float(np.linalg.norm(sat_pos - obs_pos))
+            
+            # Create a Satellite wrapper (same as for TLE-based satellites)
+            wrapped_sat = Satellite(
+                static_sat,
+                distance_km,
+                (name, f"FAKE-TLE-1-{name}", f"FAKE-TLE-2-{name}"),
+                False  # is_acc_point
+            )
+            all_static_sats.append(wrapped_sat)
     
     # GEO Satellites (35,786 km altitude)
-    num_geo = 3
+    num_geo = config.get("num_GEO_satellites", 3)
     geo_altitude = config.get("GEO_altitude_km", 35786.0)
     
-    # Position GEO satellites also near Rome's zenith for high elevation
-    geo_offsets = [(-2.0, -2.0), (0.0, 0.0), (2.0, 2.0)]  # (lat_offset, lon_offset)
-    
+    # Position GEO satellites at 120° intervals around the equator for global coverage
+    # Start with one above Rome's longitude
     for i in range(num_geo):
-        lat_offset, lon_offset = geo_offsets[i]
-        longitude = rome_lon + lon_offset
-        latitude = rome_lat + lat_offset
+        # Longitude: Rome's longitude + i * 120°
+        longitude = rome_lon + (i * 120.0)
+        # GEO satellites are in equatorial orbit (0° latitude)
+        latitude = 0.0
         
         name = f"GEO-{i+1:02d}"
         static_sat = StaticSatellite(name, geo_altitude, longitude, latitude)
