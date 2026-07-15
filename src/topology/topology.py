@@ -116,8 +116,8 @@ def find_satellite_events(satellite, t0):
         # For static satellites, they never set, so give them a very long life
         long_life_seconds = 10 * 365 * 24 * 3600  # 10 years in seconds
         return {
-            "AOS": t0.utc_strftime('%Y-%m-%d %H:%M:%S'),
-            "Max-El": t0.utc_strftime('%Y-%m-%d %H:%M:%S'),
+            "AOS": t0.utc_strftime("%Y-%m-%d %H:%M:%S"),
+            "Max-El": t0.utc_strftime("%Y-%m-%d %H:%M:%S"),
             "LOS": None,
             "life_seconds": long_life_seconds,
             "time_until_set_seconds": long_life_seconds,
@@ -651,8 +651,11 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
     Returns:
         None
     """
-    from src.classes.StaticSatellite import StaticSatellite, create_static_meo_geo_satellites
     from skyfield.api import load
+
+    from src.classes.StaticSatellite import (
+        create_static_meo_geo_satellites,
+    )
     from src.utils.utils import getLatency
 
     global_access_point = []  # futuri acc_points
@@ -789,8 +792,8 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
             
             # Compute neighbors for the static satellite
             # Find all edge_servers (LEO + static) that are within communication range
-            from src.topology.user_based_topology import get_orbit_proximity
             from src.classes.StaticSatellite import get_communication_range
+            from src.topology.user_based_topology import get_orbit_proximity
             from src.utils.utils import getLatency
             
             static_server_neighbors = []

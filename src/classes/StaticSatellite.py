@@ -9,6 +9,7 @@ static MEO and GEO satellites without requiring TLE data.
 import numpy as np
 from skyfield.api import load
 
+
 class StaticPosition:
     """
     A simple class that holds a fixed geocentric position and provides
@@ -30,14 +31,14 @@ class StaticPosition:
             self.velocity_km_per_s = np.array(velocity_km_per_s, dtype=float)
         
         # Create a simple position object that has the expected attributes
-        self._position = type('Position', (), {
-            'km': self.position_km,
-            'm': self.position_km * 1000,
+        self._position = type("Position", (), {
+            "km": self.position_km,
+            "m": self.position_km * 1000,
         })()
         
-        self._velocity = type('Velocity', (), {
-            'km_per_s': self.velocity_km_per_s,
-            'm_per_s': self.velocity_km_per_s * 1000,
+        self._velocity = type("Velocity", (), {
+            "km_per_s": self.velocity_km_per_s,
+            "m_per_s": self.velocity_km_per_s * 1000,
         })()
     
     @property
@@ -98,7 +99,7 @@ class StaticSatellite:
         self._ts = load.timescale()
         
         # Create mock model
-        self.model = type('Model', (), {'satnum': hash(name) % 100000})()
+        self.model = type("Model", (), {"satnum": hash(name) % 100000})()
     
     def at(self, t):
         """
@@ -195,10 +196,9 @@ def get_csen_multiplier(satellite):
     
     if sat_type == "MEO":
         return 1.35  # 35% more capable
-    elif sat_type == "GEO":
+    if sat_type == "GEO":
         return 1.50  # 50% more capable
-    else:
-        return 1.0  # LEO and others: baseline
+    return 1.0  # LEO and others: baseline
 
 
 def get_communication_range(sat1, sat2):
@@ -235,24 +235,23 @@ def get_communication_range(sat1, sat2):
     
     if types == ["LEO", "LEO"]:
         return config.get("Laser_Communication_Range", 659)
-    elif types == ["LEO", "MEO"]:
+    if types == ["LEO", "MEO"]:
         # LEO-MEO: ~20,000 km
         return 25000
-    elif types == ["LEO", "GEO"]:
+    if types == ["LEO", "GEO"]:
         # LEO-GEO: ~36,000 km
         return 36000
-    elif types == ["MEO", "MEO"]:
+    if types == ["MEO", "MEO"]:
         # MEO-MEO: ~4,000 km (with our spacing)
         return 4000
-    elif types == ["MEO", "GEO"]:
+    if types == ["MEO", "GEO"]:
         # MEO-GEO: ~16,000 km
         return 16000
-    elif types == ["GEO", "GEO"]:
+    if types == ["GEO", "GEO"]:
         # GEO-GEO: ~7,000 km
         return 7000
-    else:
-        # Fallback: use a large range
-        return 50000
+    # Fallback: use a large range
+    return 50000
 
 
 def create_static_meo_geo_satellites():
@@ -268,9 +267,10 @@ def create_static_meo_geo_satellites():
     Returns:
         list: List of Satellite wrapper objects for static MEO/GEO satellites
     """
-    from src.core import globals
+    from skyfield.api import load, wgs84
+
     from src.classes.Satellite import Satellite
-    from skyfield.api import wgs84, load
+    from src.core import globals
     
     config = globals.config
     
