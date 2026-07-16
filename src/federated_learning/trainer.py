@@ -373,7 +373,7 @@ class FDRLOrchestrator:
         
         # Model configuration
         self.model_config = {
-            "input_size": self.fl_config.get("input_size", 25),
+            "input_size": self.fl_config.get("input_size", 23),
             "hidden_size": self.fl_config.get("hidden_size", 64),
             "num_actions": self.fl_config.get("output_size", 4)
         }

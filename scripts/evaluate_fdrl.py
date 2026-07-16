@@ -129,7 +129,16 @@ def run_single_evaluation(algo, seed):
     
     globals.config = config
     
-    # Run simulation
+    # Reset global state to prevent index out of range and memory leaks across runs
+    globals.config_index = 0
+    globals.data_configurations = None
+    if hasattr(globals, 'gbl_tasks'): globals.gbl_tasks = []
+    if hasattr(globals, 'gbl_batch_completed'): globals.gbl_batch_completed = []
+    
+    # Force reload main to pick up state resets cleanly
+    import importlib
+    import src.main
+    importlib.reload(src.main)
     from src.main import main
     
     try:
