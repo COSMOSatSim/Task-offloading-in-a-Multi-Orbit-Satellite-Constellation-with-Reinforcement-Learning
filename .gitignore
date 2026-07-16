@@ -39,3 +39,4 @@ ERT_OrbitAware-sim_SystemAP5/IMG_RES_bg_0.4_bcpui_0.35_bcpudi_0.25_am_0.3ah_0.5_
 /.venv
 /.vscode
 /.ruff_cache
+/models

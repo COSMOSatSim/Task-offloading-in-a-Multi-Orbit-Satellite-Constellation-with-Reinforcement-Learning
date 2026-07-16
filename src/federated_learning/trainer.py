@@ -21,16 +21,17 @@ from .replay_buffer import ReplayBuffer
 def setup_fdrl_collection(server_map, config):
     """Initialize FDRL data collection."""
     from src.core import globals
+    from src.federated_learning.replay_buffer import ReplayBuffer
     
-    # Create global experience buffer
-    globals.fdrl_experience_buffer = ReplayBuffer(
-        capacity=config.get("federated_learning", {}).get("replay_buffer_capacity", 100000)
-    )
-    
-    # Create a dictionary to track experiences per LEO satellite
-    globals.fdrl_leo_experiences = {}
-    
-    print("[FDRL] Experience collection initialized")
+    # Check if buffer already exists to allow accumulation across seeds
+    if not hasattr(globals, 'fdrl_experience_buffer'):
+        globals.fdrl_experience_buffer = ReplayBuffer(
+            capacity=config.get("federated_learning", {}).get("replay_buffer_capacity", 100000)
+        )
+        globals.fdrl_leo_experiences = {}
+        print("[FDRL] Experience collection initialized (New Buffer)")
+    else:
+        print(f"[FDRL] Retaining existing buffer with {len(globals.fdrl_experience_buffer)} experiences")
 
 
 def save_fdrl_experiences(config):

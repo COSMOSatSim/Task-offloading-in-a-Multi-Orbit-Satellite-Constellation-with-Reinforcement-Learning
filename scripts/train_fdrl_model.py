@@ -37,8 +37,6 @@ def load_experiences(config):
 
 def get_satellite_names_from_topology(config):
     """Get lists of LEO, MEO, GEO satellite names from the topology configuration."""
-    from src.topology.topology import get_satellite_names_by_type
-    
     try:
         # Try to get satellite names from topology
         leo_names = []

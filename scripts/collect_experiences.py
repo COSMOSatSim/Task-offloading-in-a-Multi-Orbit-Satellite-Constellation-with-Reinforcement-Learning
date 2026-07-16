@@ -20,15 +20,15 @@ def setup_fdrl_collection(server_map, config):
     """Initialize FDRL data collection."""
     from src.federated_learning.replay_buffer import ReplayBuffer
     
-    # Create global experience buffer
-    globals.fdrl_experience_buffer = ReplayBuffer(
-        capacity=config.get("federated_learning", {}).get("replay_buffer_capacity", 100000)
-    )
-    
-    # Create a dictionary to track experiences per LEO satellite
-    globals.fdrl_leo_experiences = {}
-    
-    print("[FDRL] Experience collection initialized")
+    # Check if buffer already exists to allow accumulation across seeds
+    if not hasattr(globals, 'fdrl_experience_buffer'):
+        globals.fdrl_experience_buffer = ReplayBuffer(
+            capacity=config.get("federated_learning", {}).get("replay_buffer_capacity", 100000)
+        )
+        globals.fdrl_leo_experiences = {}
+        print("[FDRL] Experience collection initialized")
+    else:
+        print("[FDRL] Experience buffer retained from previous run")
 
 
 def save_fdrl_experiences(config):
@@ -118,10 +118,10 @@ def run_training_simulations():
         try:
             run_training_simulation(seed)
             
-            # Update total experience count
+            # Update total experience count accurately
             if hasattr(globals, 'fdrl_experience_buffer'):
-                total_experiences += len(globals.fdrl_experience_buffer)
-                print(f"[FDRL] Total experiences collected so far: {total_experiences}")
+                total_experiences = len(globals.fdrl_experience_buffer)
+                print(f"[FDRL] Current buffer size: {total_experiences} experiences")
         except Exception as e:
             print(f"[FDRL] Error in simulation with seed {seed}: {e}")
             import traceback
