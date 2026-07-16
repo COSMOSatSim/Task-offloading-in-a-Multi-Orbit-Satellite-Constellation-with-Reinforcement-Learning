@@ -707,7 +707,81 @@ def SearchNode_Heuristic_v1(
     if chosen_metric is None:
         return
 
-        # 5. Assegnazione
+    # =======================================================
+    # --- INIZIO INTEGRAZIONE FDRL PER RACCOLTA DATI ---
+    # =======================================================
+    fl_config = config.get("federated_learning", {})
+    if fl_config.get("enabled", False) and hasattr(globals, 'fdrl_experience_buffer'):
+        from src.federated_learning.inference import FDRLInference
+        
+        # 1. Crea un task fittizio per permettere a FDRL di estrarre le feature
+        class DummyTask:
+            pass
+        task_obj = DummyTask()
+        task_obj.task_type = task_type
+        task_obj.weight = image_size
+        task_obj.d_cpu = d_cpu
+        task_obj.d_net = d_net_predicted
+        task_obj.deadline = deadline
+        task_obj.required_ram = required_ram
+        task_obj.required_disk = required_disk
+        
+        # 2. Inizializza l'engine FDRL (Salvato in globals per evitare rallentamenti caricando il modello ad ogni task)
+        if not hasattr(globals, 'fdrl_engine'):
+            globals.fdrl_engine = FDRLInference(fl_config.get("model_path", ""), globals.edge_servers_dict, config)
+        fdrl_engine = globals.fdrl_engine
+        
+        # 3. Estrai lo stato attuale
+        state = fdrl_engine._extract_features(task_obj, server_selected)
+        
+        is_training = fl_config.get("training_mode", False)
+        
+        # Se siamo in training mode, lasciamo che il modello FDRL esplori (epsilon-greedy)
+        if is_training:
+            epsilon = fl_config.get("epsilon_start", 0.5)
+            action_idx = fdrl_engine.model.get_action(state, epsilon=epsilon)
+            
+            # Mappa l'azione FDRL a un server target usando i vicini
+            neighbors_dict = {n: True for n in neighbors_at_distance_one if n != server_selected}
+            fdrl_target = fdrl_engine._map_action_to_server(action_idx, server_selected, neighbors_dict)
+            
+            if fdrl_target is None:
+                fdrl_target = server_selected  # Esecuzione locale (Self)
+                
+            # Sovrascriviamo la decisione dell'euristica con quella dell'FDRL
+            transfer_time = 0.0
+            if fdrl_target != server_selected:
+                bw = server_selected.get_bandwidth(fdrl_target)
+                lat = server_selected.get_latency(fdrl_target)
+                if bw and bw > 0:
+                    transfer_time = (data_bytes_global / (bw * (1024**2))) + (lat or 0)
+            
+            chosen_metric = {
+                "server": fdrl_target,
+                "transfer_time": transfer_time
+            }
+        else:
+            # Se NON siamo in training, raccogliamo passivamente l'azione scelta dall'euristica (Imitation)
+            action_idx = 0 if chosen_metric["server"] == server_selected else 1
+            
+        # 4. Calcola il Reward per l'azione selezionata
+        reward = fdrl_engine.calculate_reward(task_obj, server_selected, chosen_metric["server"], env)
+        
+        # 5. Estrai il Next State (Trattandosi di offloading istantaneo, lo registriamo ora)
+        next_state = fdrl_engine._extract_features(task_obj, server_selected)
+        
+        # 6. PUSH DELLE ESPERIENZE NEL BUFFER GLOBALE
+        globals.fdrl_experience_buffer.push(state, action_idx, reward, next_state, done=True)
+        
+        # Salva anche nel tracker LEO-specifico se richiesto dal trainer
+        sat_type = fdrl_engine.satellite_types.get(server_selected.name, "LEO")
+        if hasattr(globals, 'fdrl_leo_experiences') and sat_type == "LEO":
+            if server_selected.name not in globals.fdrl_leo_experiences:
+                globals.fdrl_leo_experiences[server_selected.name] = []
+            globals.fdrl_leo_experiences[server_selected.name].append((state, action_idx, reward, next_state, True))
+    # =======================================================
+
+    # 5. Assegnazione (Ora userà il bersaglio scelto dall'FDRL se il training è attivo!)
     server = chosen_metric["server"]
     transfer_time = chosen_metric.get("transfer_time", 0.0)
 
@@ -729,8 +803,6 @@ def SearchNode_Heuristic_v1(
         different_server_counter,
         other_server_counter,
     )
-
-
 # ---------------------------------------------------------------------------
 # FUNZIONI CORE (task e generate_tasks)
 # ---------------------------------------------------------------------------

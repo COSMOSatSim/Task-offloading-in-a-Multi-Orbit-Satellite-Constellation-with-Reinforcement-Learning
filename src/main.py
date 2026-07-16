@@ -81,7 +81,7 @@ def data_collector(env, interval, start_time, end_time):
         yield env.timeout(interval)
 
 
-if __name__ == "__main__":
+def main():
     # Imposta seme e ambiente
     start_time_simulation_real = time.time()
     env = simpy.Environment()
@@ -149,6 +149,15 @@ if __name__ == "__main__":
         server.name: 0 for server in globals.edge_servers
     }
     globals.other_server_counter = {server.name: 0 for server in globals.edge_servers}
+
+    # Build global server map for FDRL
+    if not hasattr(globals, 'edge_servers_dict'):
+        globals.edge_servers_dict = {s.name: s for s in globals.edge_servers if s}
+
+    # FDRL: Setup data collection if enabled (moved inside main() to ensure it runs per simulation)
+    if globals.config.get("federated_learning", {}).get("training_mode", False):
+        from src.federated_learning import setup_fdrl_collection
+        setup_fdrl_collection(globals.edge_servers_dict, globals.config)
 
     # 3 batch in rete
     batch_task_id = 1000  # base id per batch
@@ -373,6 +382,11 @@ if __name__ == "__main__":
             "\nDataset dello stato della simulazione salvato in 'simulation_dataset.json'"
         )
 
+    # FDRL: Save collected experiences
+    if globals.config.get("federated_learning", {}).get("save_experiences", False):
+        from src.federated_learning import save_fdrl_experiences
+        save_fdrl_experiences(globals.config)
+    
     # Stampa il riassunto dei task usando la funzione dell'Observer
     globals.observer.print_task_summary()
     print("-" * 10)
@@ -875,3 +889,7 @@ if __name__ == "__main__":
     print(
         f"Tempo di esecuzione REALE della simulazione {duration_simulation:.4f} secondi"
     )
+
+
+if __name__ == "__main__":
+    main()

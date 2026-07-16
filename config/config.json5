@@ -122,4 +122,66 @@
     max_attempts: 3,
     deadline_slack: 0.1,
   },
+  
+  // FDRL Configuration
+  federated_learning: {
+    // Enablement flags
+    enabled: true,                   // Master switch for FDRL
+    training_mode: true,            // Enable training data collection
+    
+    // Model architecture
+    model_path: "models/dqn_global.pth",
+    input_size: 25,                  // Number of state features
+    hidden_size: 64,                // Hidden layer size
+    output_size: 4,                  // Number of actions (SELF, LEO, MEO, GEO)
+    
+    // DQN hyperparameters
+    learning_rate: 0.001,
+    gamma: 0.99,                     // Discount factor
+    batch_size: 64,
+    replay_buffer_capacity: 10000,
+    
+    // Exploration parameters
+    epsilon_start: 1.0,              // Initial exploration rate
+    epsilon_min: 0.01,              // Minimum exploration rate
+    epsilon_decay: 0.995,           // Exploration decay per experience
+    
+    // Training parameters
+    target_update_freq: 10,         // Steps between target model updates
+    local_training_steps: 100,      // Training steps per LEO per round
+    num_training_rounds: 50,        // Total federated rounds
+    
+    // Hierarchy structure
+    leo_per_meo: 10,                 // Number of LEO satellites per MEO cluster
+    meo_per_geo: 3,                 // Number of MEO satellites per GEO
+    aggregation_type: "fedavg",     // "fedavg", "weighted", "equal"
+    
+    // Feature normalization ranges
+    feature_ranges: {
+      image_size: [500, 1000],
+      d_cpu: [0.01, 1.0],
+      d_net: [0.01, 1.0],
+      deadline: [0, 20],
+      ram: [50, 500],
+      disk: [50, 1000],
+      queue_length: [0, 20],
+      energy: [0, 100000]
+    },
+    
+    // Simulation seeds
+    training_seeds: [10, 20, 30, 40, 50],
+    evaluation_seeds: [99, 199, 299],
+    
+    // Data collection
+    data_dir: "data/fdrl_experiences",
+    save_experiences: true,         // Save replay buffer after simulation
+    experience_file: "experiences.pkl"
+  },
+  
+  // Simulation seeds for FDRL phases
+  simulation: {
+    // These override the main seed when in FDRL mode
+    fdrl_training_seed: 10,
+    fdrl_evaluation_seed: 99
+  }
 }

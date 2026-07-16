@@ -15,6 +15,7 @@ BATMAN = globals.config["Routing_algorithm"]["BATMAN"]
 GREEDY = globals.config["Routing_algorithm"]["GREEDY"]
 DSR = globals.config["Routing_algorithm"]["DSR"]
 ROUND_ROBIN = globals.config["Routing_algorithm"]["ROUND_ROBIN"]
+FEDERATED = globals.config["Routing_algorithm"].get("FEDERATED", False)
 
 
 class EdgeServer:
@@ -94,6 +95,10 @@ class EdgeServer:
 
         self.OGMs_History = OrderedDict()  # Lista OGM visionati in passato (FIFO)
         self.OGMs_History_dim = 2046  # Limite dimensione History OGM
+        
+        # FDRL inference engine (initialized lazily)
+        self.fdrl_inference = None
+        self._fdrl_initialized = False
 
         self.routes = {}  # Dizionario di Percorsi arrivati
         self.packets = []  # Lista di pacchetti da smaltire
@@ -322,6 +327,94 @@ class EdgeServer:
         :return: Bandwidth to the neighbor server.
         """
         return self.bandwidth.get(neighbor_server, None)
+
+    # --------------------------------------------------
+    # FDRL Integration Methods
+    # --------------------------------------------------
+
+    def _init_fdrl(self):
+        """Lazy initialization of FDRL inference engine."""
+        if self._fdrl_initialized or not globals.config.get("federated_learning", {}).get("enabled", False):
+            return
+        
+        try:
+            from src.federated_learning.inference import FDRLInference
+            from src.core import globals
+            
+            model_path = globals.config.get("federated_learning", {}).get("model_path", "models/dqn_global.pth")
+            
+            # Build server map if not exists
+            if not hasattr(globals, 'edge_servers_dict'):
+                globals.edge_servers_dict = {s.name: s for s in globals.edge_servers if s}
+            
+            self.fdrl_inference = FDRLInference(
+                model_path=model_path,
+                server_map=globals.edge_servers_dict,
+                config=globals.config
+            )
+            self._fdrl_initialized = True
+            print(f"[EdgeServer {self.name}] FDRL inference initialized")
+        except Exception as e:
+            print(f"[EdgeServer {self.name}] FDRL initialization failed: {e}")
+            self._fdrl_initialized = True  # Prevent retry
+
+    def fdrl_offloading_decision(self, task):
+        """
+        Make offloading decision using FDRL model.
+        
+        This method is called to decide WHERE the task should be executed.
+        Network routing (HOW to get there) is handled by existing routing algorithms.
+        
+        Args:
+            task: Task object
+            
+        Returns:
+            target_server: EdgeServer to offload to, or None (execute locally)
+        """
+        # Lazy initialization
+        if not self._fdrl_initialized:
+            self._init_fdrl()
+        
+        if self.fdrl_inference is None:
+            # FDRL not available, fall back to existing logic
+            return None
+        
+        # Get current simulation state
+        is_training = globals.config.get("federated_learning", {}).get("training_mode", False)
+        epsilon = globals.config.get("federated_learning", {}).get("epsilon_start", 0.0)
+        
+        # Predict target using FDRL
+        target = self.fdrl_inference.predict_offloading_target(
+            task=task,
+            current_server=self,
+            neighbors=self.neighbors,
+            is_training=is_training,
+            epsilon=epsilon
+        )
+        
+        return target
+
+    def collect_fdrl_experience(self, task, state, action, reward, next_state, done):
+        """
+        Collect experience tuple for FDRL training.
+        Called during simulation when training_mode is enabled.
+        """
+        if not globals.config.get("federated_learning", {}).get("enabled", False) or not globals.config.get("federated_learning", {}).get("training_mode", False):
+            return
+        
+        if not self._fdrl_initialized:
+            self._init_fdrl()
+        
+        if self.fdrl_inference is not None:
+            # Store experience in global buffer for hierarchical training
+            if hasattr(globals, 'fdrl_experience_buffer'):
+                globals.fdrl_experience_buffer.push(state, action, reward, next_state, done)
+            
+            # Also store in LEO-specific buffer if available
+            if hasattr(globals, 'fdrl_leo_experiences'):
+                if self.name not in globals.fdrl_leo_experiences:
+                    globals.fdrl_leo_experiences[self.name] = []
+                globals.fdrl_leo_experiences[self.name].append((state, action, reward, next_state, done))
 
     def __str__(self):
         return f"Satellite :{self.name}\n\telev:{self.elev_angle}\n\tis_AP:{self.is_acc_point}"
@@ -555,9 +648,39 @@ class EdgeServer:
                             continue
                     # Controllo che il satellite sia nella Dome
                     elif self.elev_angle >= 40:
-                        yield from self.deliver_to_Observer(
-                            env, "MONODIRECTIONAL", task
-                        )
+                        # FDRL: Decide WHERE to execute
+                        if globals.config.get("federated_learning", {}).get("enabled", False) and not task.arrived:
+                            fdrl_target = self.fdrl_offloading_decision(task)
+
+                            if fdrl_target is not None and fdrl_target != self:
+                                # FDRL decided to offload to another satellite
+                                # Use GREEDY routing to find the best path THERE
+                                if GREEDY:
+                                    # Store experience for FDRL training
+                                    if globals.config.get("federated_learning", {}).get("training_mode", False):
+                                        current_state = self.fdrl_inference._extract_features(task, self)
+                                        next_state = self.fdrl_inference._extract_features(task, fdrl_target)
+
+                                        # Map target to action
+                                        sat_type = self.fdrl_inference.satellite_types.get(fdrl_target.name, "LEO")
+                                        action_map = {"LEO": 1, "MEO": 2, "GEO": 3}
+                                        action = action_map.get(sat_type, 0)
+
+                                        reward = self.fdrl_inference.calculate_reward(task, self, fdrl_target, self.env)
+                                        done = task.arrived or task.ttl <= 0
+
+                                        globals.fdrl_experience_buffer.push(
+                                            current_state, action, reward, next_state, done
+                                        )
+
+                                    # Use existing GREEDY routing to reach the FDRL-selected target
+                                    # Set the target as the destination for routing
+                                    task.dest_node = fdrl_target.name
+                                    yield from self.greedy_approach(env, task)  # ← Uses GREEDY!
+                                    continue
+
+                        # Default behavior (no FDRL or FDRL decided to execute locally)
+                        yield from self.deliver_to_Observer(env, "MONODIRECTIONAL", task)
                         continue
 
                     # ! Algorithm
