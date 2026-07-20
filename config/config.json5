@@ -149,7 +149,7 @@
     // Training parameters
     target_update_freq: 10,         // Steps between target model updates
     local_training_steps: 100,      // Training steps per LEO per round
-    num_training_rounds: 200,        // Total federated rounds
+    num_training_rounds: 300,        // Total federated rounds
     patience_limit: 10,              // Early stopping patience (rounds without improvement)
     
     // Hierarchy structure
@@ -171,6 +171,7 @@
     
     // Simulation seeds
     // 50 seeds will generate ~5,600 experiences, giving each LEO ~140 experiences.
+    // 100 seeds will generate ~11,200 experiences, giving each LEO ~280 experiences.
     training_seeds: [
         10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
         20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
