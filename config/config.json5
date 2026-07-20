@@ -184,8 +184,8 @@
     ],
     
     // 10 seeds to prove the model's performance is statistically stable
-    // evaluation_seeds: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],
-    evaluation_seeds: [100],
+    evaluation_seeds: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],
+    // evaluation_seeds: [100],
     
     // Data collection
     data_dir: "data/fdrl_experiences",
