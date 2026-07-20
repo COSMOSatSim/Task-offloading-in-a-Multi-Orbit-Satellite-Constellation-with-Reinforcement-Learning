@@ -406,7 +406,8 @@ class FDRLInference:
             bandwidth = current_server.bandwidth.get(target_server, 1000)  # Mbps
             bandwidth_bps = bandwidth * 1024 * 1024  # Mbps to bps
             transmission_time = image_size_bytes / bandwidth_bps if bandwidth_bps > 0 else 0
-            return max(latency, transmission_time)
+            # Match the simulator's exact expected_completion_time calculation
+            return latency + (2.0 * transmission_time)
         
         # Fallback: use a default value
         return 0.1
