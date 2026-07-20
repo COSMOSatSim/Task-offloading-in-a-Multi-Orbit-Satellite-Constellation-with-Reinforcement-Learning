@@ -149,7 +149,7 @@
     // Training parameters
     target_update_freq: 10,         // Steps between target model updates
     local_training_steps: 100,      // Training steps per LEO per round
-    num_training_rounds: 100,        // Total federated rounds
+    num_training_rounds: 200,        // Total federated rounds
     patience_limit: 10,              // Early stopping patience (rounds without improvement)
     
     // Hierarchy structure

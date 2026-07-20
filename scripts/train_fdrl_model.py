@@ -142,10 +142,19 @@ def main():
     fl_config = config.get("federated_learning", {})
     
     # Load experiences
-    experiences = load_experiences(config)
-    if experiences is None or len(experiences) == 0:
+    raw_experiences = load_experiences(config)
+    if raw_experiences is None or len(raw_experiences) == 0:
         print("[FDRL] No experiences to train on. Run collect_experiences.py first.")
         return
+        
+    # Retroactively scale down rewards to avoid recollecting data
+    experiences = []
+    for state, action, reward, next_state, done in raw_experiences:
+        if reward <= -1000.0:
+            scaled_reward = -1.0
+        else:
+            scaled_reward = reward / 1000.0
+        experiences.append((state, action, scaled_reward, next_state, done))
     
     # Train the model
     orchestrator = train_hierarchical_model(config, experiences)

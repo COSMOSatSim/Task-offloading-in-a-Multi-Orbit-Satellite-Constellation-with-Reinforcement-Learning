@@ -357,7 +357,7 @@ class FDRLInference:
         # Add penalty if local queue is full and we chose local
         if target_server is None:
             if len(current_server.cpu_dev.queue) >= current_server._cpu_capacity:
-                return -1000.0  # Force offloading when queue is full
+                return -1.0  # Force offloading when queue is full
 
         # Calculate predicted time
         if target_server is None:
@@ -385,10 +385,10 @@ class FDRLInference:
         # Add penalty if local queue is full and we chose local
         if target_server is None and action_idx == 0:
             if len(current_server.cpu_dev.queue) >= current_server._cpu_capacity:
-                return -1000.0  # Force offloading when queue is full
+                return -1.0  # Force offloading when queue is full
         
         reward = -(phi_1 * T_total + phi_2 * E_total)
-        return reward
+        return reward / 1000.0
     
     def _estimate_transmission_time(self, task, current_server, target_server):
         """Estimate transmission time for a task."""
