@@ -150,6 +150,10 @@ class LEOTrainer:
         # Optimize
         self.optimizer.zero_grad()
         loss.backward()
+
+        # --- FIX: Clip gradients to prevent NaN weight explosion ---
+        torch.nn.utils.clip_grad_norm_(self.model.parameters(), max_norm=1.0)
+
         self.optimizer.step()
         
         self.training_steps += 1
@@ -434,13 +438,16 @@ class FDRLOrchestrator:
         5. GEO global aggregation
         6. GEO -> all satellites distribution
         """
+        round_losses = []
+
         # Step 1: LEO local training
         for leo_name, trainer in self.leo_trainers.items():
             # Train for configured number of steps
             num_steps = self.fl_config.get("local_training_steps", 100)
             for _ in range(num_steps):
                 if len(trainer.replay_buffer) >= trainer.batch_size:
-                    trainer.train_step()
+                    loss = trainer.train_step()
+                    round_losses.append(loss)
         
         # Step 2 & 3: LEO -> MEO upload and aggregate
         for meo_name, meo in self.meo_aggregators.items():
@@ -456,12 +463,46 @@ class FDRLOrchestrator:
         # Each GEO distributes to its MEOs, which distribute to LEOs
         for geo in self.geo_aggregators.values():
             geo.distribute_global()
+            
+        # --- Calculate and return average loss ---
+        avg_loss = sum(round_losses) / len(round_losses) if round_losses else float('inf')
+        return avg_loss
     
     def run_training(self, num_rounds):
-        """Run multiple training rounds."""
+        """Run multiple training rounds with Early Stopping."""
+        best_loss = float('inf')
+        patience_counter = 0
+        patience_limit = self.config.get("patience_limit", 10)
+        best_weights = None
+
         for round_num in range(num_rounds):
-            print(f"Training round {round_num + 1}/{num_rounds}")
-            self.run_training_round()
+            print(f"\nTraining round {round_num + 1}/{num_rounds}")
+            avg_loss = self.run_training_round()
+            print(f"  Average Loss: {avg_loss:.6f}")
+
+            # Early Stopping Check
+            if avg_loss < best_loss:
+                best_loss = avg_loss
+                patience_counter = 0
+                
+                # Save the best model weights in memory
+                if self.geo_aggregators:
+                    first_geo = next(iter(self.geo_aggregators.values()))
+                    best_weights = first_geo.get_model_weights()
+                    print(f"  [*] New best model found! Loss: {best_loss:.6f}")
+            else:
+                patience_counter += 1
+                print(f"  [!] No improvement. Early stopping patience: {patience_counter}/{patience_limit}")
+
+            if patience_counter >= patience_limit:
+                print(f"\nEarly stopping triggered at round {round_num + 1}. Halting training.")
+                # Restore the best weights before exiting
+                if best_weights and self.geo_aggregators:
+                    first_geo = next(iter(self.geo_aggregators.values()))
+                    first_geo.global_model.load_state_dict(best_weights)
+                    first_geo.distribute_global()
+                    print("  Restored best model weights.")
+                break
     
     def save_global_model(self, path):
         """Save global model (pick first GEO)."""

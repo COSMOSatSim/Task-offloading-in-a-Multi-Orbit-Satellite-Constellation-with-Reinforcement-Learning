@@ -648,38 +648,37 @@ class EdgeServer:
                             continue
                     # Controllo che il satellite sia nella Dome
                     elif self.elev_angle >= 40:
-                        # FDRL: Decide WHERE to execute
                         if globals.config.get("federated_learning", {}).get("enabled", False) and not task.arrived:
-                            fdrl_target = self.fdrl_offloading_decision(task)
+                            # Get both action and target from FDRL
+                            action_idx, fdrl_target = self.fdrl_offloading_decision(task)
 
+                            # Collect experience in training mode (for ALL actions)
+                            if globals.config.get("federated_learning", {}).get("training_mode", False):
+                                current_state = self.fdrl_inference._extract_features(task, self)
+
+                                # Handle next_state: for local (None target), use current_state
+                                if fdrl_target is None:
+                                    next_state = current_state
+                                else:
+                                    next_state = self.fdrl_inference._extract_features(task, fdrl_target)
+
+                                reward = self.fdrl_inference.calculate_reward(
+                                    task, self, fdrl_target, self.env, action_idx
+                                )
+                                done = task.arrived or task.ttl <= 0
+
+                                globals.fdrl_experience_buffer.push(
+                                    current_state, action_idx, reward, next_state, done
+                                )
+
+                            # Execute the decision
                             if fdrl_target is not None and fdrl_target != self:
-                                # FDRL decided to offload to another satellite
-                                # Use GREEDY routing to find the best path THERE
                                 if GREEDY:
-                                    # Store experience for FDRL training
-                                    if globals.config.get("federated_learning", {}).get("training_mode", False):
-                                        current_state = self.fdrl_inference._extract_features(task, self)
-                                        next_state = self.fdrl_inference._extract_features(task, fdrl_target)
-
-                                        # Map target to action
-                                        sat_type = self.fdrl_inference.satellite_types.get(fdrl_target.name, "LEO")
-                                        action_map = {"LEO": 1, "MEO": 2, "GEO": 3}
-                                        action = action_map.get(sat_type, 0)
-
-                                        reward = self.fdrl_inference.calculate_reward(task, self, fdrl_target, self.env)
-                                        done = task.arrived or task.ttl <= 0
-
-                                        globals.fdrl_experience_buffer.push(
-                                            current_state, action, reward, next_state, done
-                                        )
-
-                                    # Use existing GREEDY routing to reach the FDRL-selected target
-                                    # Set the target as the destination for routing
                                     task.dest_node = fdrl_target.name
-                                    yield from self.greedy_approach(env, task)  # ← Uses GREEDY!
+                                    yield from self.greedy_approach(env, task)
                                     continue
 
-                        # Default behavior (no FDRL or FDRL decided to execute locally)
+                        # Default: deliver to observer (local execution or no FDRL)
                         yield from self.deliver_to_Observer(env, "MONODIRECTIONAL", task)
                         continue
 

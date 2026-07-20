@@ -426,7 +426,11 @@ def _calculate_heuristic_metrics(
         total_data_MB = image_size + Volume_size
         total_data_bytes = total_data_MB * (1024**2)
 
-        if (
+        if neighbor == server_selected:
+            bandwidth_to_server_Bps = float("inf")
+            transfer_time = 0.0
+            d_net_on_link = 0.0
+        elif (
             bandwidth_to_server is not None
             and latency_to_server is not None
             and bandwidth_to_server > 0
@@ -691,27 +695,12 @@ def SearchNode_Heuristic_v1(
         bw_Bps_global,
     )
 
-    # 4. Selezione
-    chosen_metric, reason = _filter_and_select_best_server(
-        server_metrics,
-        deadline,
-        task_id,
-        task_type,
-        arrival_time_system,
-        image_size,
-        server_selected,
-        config,
-        d_cpu,
-    )
-
-    if chosen_metric is None:
-        return
-
     # =======================================================
-    # --- INIZIO INTEGRAZIONE FDRL PER RACCOLTA DATI ---
+    # 4. Selezione (FDRL o Euristica)
     # =======================================================
     fl_config = config.get("federated_learning", {})
-    if fl_config.get("enabled", False) and hasattr(globals, 'fdrl_experience_buffer'):
+    
+    if fl_config.get("enabled", False):
         from src.federated_learning.inference import FDRLInference
         
         # 1. Crea un task fittizio per permettere a FDRL di estrarre le feature
@@ -726,7 +715,7 @@ def SearchNode_Heuristic_v1(
         task_obj.required_ram = required_ram
         task_obj.required_disk = required_disk
         
-        # 2. Inizializza l'engine FDRL (Salvato in globals per evitare rallentamenti caricando il modello ad ogni task)
+        # 2. Inizializza l'engine FDRL (Salvato in globals per evitare rallentamenti)
         if not hasattr(globals, 'fdrl_engine'):
             globals.fdrl_engine = FDRLInference(fl_config.get("model_path", ""), globals.edge_servers_dict, config)
         fdrl_engine = globals.fdrl_engine
@@ -736,52 +725,183 @@ def SearchNode_Heuristic_v1(
         
         is_training = fl_config.get("training_mode", False)
         
-        # Se siamo in training mode, lasciamo che il modello FDRL esplori (epsilon-greedy)
-        if is_training:
-            epsilon = fl_config.get("epsilon_start", 0.5)
-            action_idx = fdrl_engine.model.get_action(state, epsilon=epsilon)
+        # FDRL makes the decision! Epsilon > 0 for training, 0.0 for pure exploitation (evaluation).
+        epsilon = fl_config.get("epsilon_start", 0.5) if is_training else 0.0
+        
+        # Uncomment this line to use the actual model's prediction
+        action_idx = fdrl_engine.model.get_action(state, epsilon=epsilon)
+        # action_idx = 0  # DUMMY TEST: 0 forces local execution (Self)
+
+        # Mappa l'azione FDRL a un server target usando i vicini
+        neighbors_dict = {n: True for n in neighbors_at_distance_one if n != server_selected}
+        fdrl_target = fdrl_engine._map_action_to_server(action_idx, server_selected, neighbors_dict)
+        
+        if fdrl_target is None:
+            fdrl_target = server_selected  # Esecuzione locale (Self)
+
+        # =======================================================
+        # NEW: Validate FDRL's choice against physics/deadlines
+        # =======================================================
+        target_metric = next((m for m in server_metrics if m["server"] == fdrl_target), None)
+        
+        is_valid_target = True
+        reason = "Valid"
+        
+        if target_metric is None:
+            is_valid_target = False
+            reason = "Target not in valid metrics"
+        elif target_metric["orbitalSunset"] in (None, 0):
+            is_valid_target = False
+            reason = "Invalid orbitalSunset"
+        elif target_metric["expected_completion_time"] > deadline:
+            is_valid_target = False
+            reason = "FDRL Target Exceeds Deadline"
+        elif target_metric["expected_completion_time"] > target_metric["orbitalSunset"]:
+            is_valid_target = False
+            reason = "FDRL Target Exceeds Sunset"
             
-            # Mappa l'azione FDRL a un server target usando i vicini
-            neighbors_dict = {n: True for n in neighbors_at_distance_one if n != server_selected}
-            fdrl_target = fdrl_engine._map_action_to_server(action_idx, server_selected, neighbors_dict)
+        # =======================================================
+        # NEW: Log FDRL Decision to CSV
+        # =======================================================
+        import os
+        import csv
+        
+        log_file = f"results/fdrl_decisions_log_seed{config.get('seed', 'unknown')}.csv"
+        file_exists = os.path.isfile(log_file)
+        
+        action_map = {0: "AP_LEO (Local)", 1: "CLIENT_LEO", 2: "FOG_MEO", 3: "CLOUD_GEO"}
+        action_str = action_map.get(action_idx, str(action_idx))
+        target_name = fdrl_target.name if fdrl_target else server_selected.name
+        status = "ACCEPTED" if is_valid_target else "REJECTED"
+        
+        os.makedirs("results", exist_ok=True)
+        with open(log_file, "a", newline="") as f:
+            writer = csv.writer(f)
+            if not file_exists:
+                writer.writerow(["Time", "Task_ID", "Task_Type", "Action", "Target_Server", "Status", "Reason"])
+            writer.writerow([f"{env.now:.3f}", task_id, task_type, action_str, target_name, status, reason])
+        # =======================================================
+
+        # =======================================================
+        # SINGLE PUSH REWARD LOGIC & TRANSFER TIME
+        # =======================================================
+        if not is_valid_target:
+            # The RL model made a bad decision. Reject the task.
+            server_selected.record_rejected_task(
+                task_id,
+                task_type,
+                arrival_time_system,
+                image_size,
+                reason,
+                d_cpu,
+            )
             
-            if fdrl_target is None:
-                fdrl_target = server_selected  # Esecuzione locale (Self)
+            # Penalize the model during training for illegal moves
+            if is_training:
+                reward = -10000.0  # Softened penalty to prevent extreme instability
+                next_state = fdrl_engine._extract_features(task_obj, server_selected)
+                globals.fdrl_experience_buffer.push(state, action_idx, reward, next_state, done=True)
                 
-            # Sovrascriviamo la decisione dell'euristica con quella dell'FDRL
-            transfer_time = 0.0
-            if fdrl_target != server_selected:
-                bw = server_selected.get_bandwidth(fdrl_target)
-                lat = server_selected.get_latency(fdrl_target)
-                if bw and bw > 0:
-                    transfer_time = (data_bytes_global / (bw * (1024**2))) + (lat or 0)
+                # Save to LEO specific buffer if needed
+                sat_type = fdrl_engine.satellite_types.get(server_selected.name, "LEO")
+                if hasattr(globals, 'fdrl_leo_experiences') and sat_type == "LEO":
+                    if server_selected.name not in globals.fdrl_leo_experiences:
+                        globals.fdrl_leo_experiences[server_selected.name] = []
+                    globals.fdrl_leo_experiences[server_selected.name].append((state, action_idx, reward, next_state, True))
+            return # Exit function, task failed
             
+        else:
+            # The RL model made a VALID decision. 
+            transfer_time = target_metric["transfer_time"]
             chosen_metric = {
                 "server": fdrl_target,
                 "transfer_time": transfer_time
             }
-        else:
-            # Se NON siamo in training, raccogliamo passivamente l'azione scelta dall'euristica (Imitation)
-            action_idx = 0 if chosen_metric["server"] == server_selected else 1
             
-        # 4. Calcola il Reward per l'azione selezionata
-        reward = fdrl_engine.calculate_reward(task_obj, server_selected, chosen_metric["server"], env)
+            # Calculate intrinsic rewards and push to buffer
+            if is_training:
+                reward = fdrl_engine.calculate_reward(task_obj, server_selected, chosen_metric["server"], env)
+                next_state = fdrl_engine._extract_features(task_obj, server_selected)
+                
+                globals.fdrl_experience_buffer.push(state, action_idx, reward, next_state, done=True)
+                
+                sat_type = fdrl_engine.satellite_types.get(server_selected.name, "LEO")
+                if hasattr(globals, 'fdrl_leo_experiences') and sat_type == "LEO":
+                    if server_selected.name not in globals.fdrl_leo_experiences:
+                        globals.fdrl_leo_experiences[server_selected.name] = []
+                    globals.fdrl_leo_experiences[server_selected.name].append((state, action_idx, reward, next_state, True))
+                
+    else:
+        # --- Fallback all'euristica ---
+        import os
+        import csv
         
-        # 5. Estrai il Next State (Trattandosi di offloading istantaneo, lo registriamo ora)
-        next_state = fdrl_engine._extract_features(task_obj, server_selected)
+        chosen_metric, reason = _filter_and_select_best_server(
+            server_metrics,
+            deadline,
+            task_id,
+            task_type,
+            arrival_time_system,
+            image_size,
+            server_selected,
+            config,
+            d_cpu,
+        )
         
-        # 6. PUSH DELLE ESPERIENZE NEL BUFFER GLOBALE
-        globals.fdrl_experience_buffer.push(state, action_idx, reward, next_state, done=True)
+        # =======================================================
+        # NEW: Log GREEDY Decision to CSV
+        # =======================================================
+        from src.classes.StaticSatellite import get_satellite_type
         
-        # Salva anche nel tracker LEO-specifico se richiesto dal trainer
-        sat_type = fdrl_engine.satellite_types.get(server_selected.name, "LEO")
-        if hasattr(globals, 'fdrl_leo_experiences') and sat_type == "LEO":
-            if server_selected.name not in globals.fdrl_leo_experiences:
-                globals.fdrl_leo_experiences[server_selected.name] = []
-            globals.fdrl_leo_experiences[server_selected.name].append((state, action_idx, reward, next_state, True))
-    # =======================================================
+        greedy_log_file = f"results/greedy_decisions_log_seed{config.get('seed', 'unknown')}.csv"
+        greedy_file_exists = os.path.isfile(greedy_log_file)
+        
+        # Map server to action category
+        def get_action_from_server(server_obj):
+            server_name = server_obj.name
+            sat_type = get_satellite_type(server_obj)
+            
+            if sat_type == "LEO":
+                if server_name == server_selected.name:
+                    return "AP_LEO (Local)"
+                else:
+                    return "CLIENT_LEO"
+            elif sat_type == "MEO":
+                return "FOG_MEO"
+            elif sat_type == "GEO":
+                return "CLOUD_GEO"
+            else:
+                # For access points or unknown, check if it's the selected server
+                if server_name == server_selected.name:
+                    return "AP_LEO (Local)"
+                return "CLIENT_LEO"
+        
+        # Determine status and target
+        if chosen_metric is not None:
+            greedy_server = chosen_metric["server"]
+            greedy_action_str = get_action_from_server(greedy_server)
+            greedy_target_name = greedy_server.name
+            greedy_status = "ACCEPTED"
+            greedy_reason = "Valid"
+        else:
+            greedy_server = None
+            greedy_action_str = "N/A"
+            greedy_target_name = "N/A"
+            greedy_status = "REJECTED"
+            greedy_reason = reason if reason else "Unknown Reason"
+        
+        os.makedirs("results", exist_ok=True)
+        with open(greedy_log_file, "a", newline="") as f:
+            writer = csv.writer(f)
+            if not greedy_file_exists:
+                writer.writerow(["Time", "Task_ID", "Task_Type", "Action", "Target_Server", "Status", "Reason"])
+            writer.writerow([f"{env.now:.3f}", task_id, task_type, greedy_action_str, greedy_target_name, greedy_status, greedy_reason])
+        # =======================================================
 
-    # 5. Assegnazione (Ora userà il bersaglio scelto dall'FDRL se il training è attivo!)
+        if chosen_metric is None:
+            return
+
+    # 5. Assegnazione
     server = chosen_metric["server"]
     transfer_time = chosen_metric.get("transfer_time", 0.0)
 

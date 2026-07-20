@@ -36,6 +36,12 @@ SECMotionModel/
 │   │   ├── routing_manager.py  # Routing algorithm coordination
 │   │   ├── simulation_OGM.py   # OGM-based simulation routines
 │   │   └── SaveCurrentSATOnFile.py  # Satellite state persistence
+│   ├── federated_learning/     # Hierarchical FDRL for task offloading
+│   │   ├── __init__.py         # Module initialization and exports
+│   │   ├── dqn_model.py        # Deep Q-Network model
+│   │   ├── inference.py        # FDRL inference engine
+│   │   ├── replay_buffer.py    # Experience replay buffer
+│   │   └── trainer.py          # Hierarchical training modules
 │   └── utils/
 │       └── utils.py            # Utility functions and helpers
 ├── config/
@@ -55,6 +61,10 @@ SECMotionModel/
 │   └── testRouting_Multisimulation.py  # Multi-simulation routing tests
 ├── refactor/
 │   └── compare_runs.py        # Run comparison utilities
+├── scripts/                  # Utility and evaluation scripts
+│   ├── collect_experiences.py # FDRL experience collection
+│   ├── evaluate_fdrl.py      # FDRL model evaluation
+│   └── train_fdrl_model.py   # FDRL model training
 ├── requirements.txt           # Python dependencies
 ├── LICENSE                    # Project license
 └── ruff.toml                  # Code formatting configuration
@@ -92,6 +102,17 @@ SECMotionModel/
 - **`routing_manager.py`**: Coordinates routing algorithm selection and execution
 - **`simulation_OGM.py`**: OGM-specific simulation routines
 - **`SaveCurrentSATOnFile.py`**: Persists satellite state for analysis
+
+### Federated Learning (`src/federated_learning/`)
+- **`dqn_model.py`**: Deep Q-Network model for task offloading decisions with epsilon-greedy policy
+- **`inference.py`**: FDRL inference engine that integrates with EdgeServer to provide offloading target selection
+- **`replay_buffer.py`**: Experience replay buffer for storing (state, action, reward, next_state, done) tuples
+- **`trainer.py`**: Hierarchical FDRL training modules implementing LEO trainers, MEO aggregators, and GEO aggregators
+
+### FDRL Scripts (`scripts/`)
+- **`collect_experiences.py`**: Run simulation with FDRL training enabled to collect experiences for model training
+- **`evaluate_fdrl.py`**: Evaluate trained FDRL model against baseline heuristics (ROUND_ROBIN, GREEDY)
+- **`train_fdrl_model.py`**: Offline hierarchical FDRL training using collected experiences
 
 ---
 

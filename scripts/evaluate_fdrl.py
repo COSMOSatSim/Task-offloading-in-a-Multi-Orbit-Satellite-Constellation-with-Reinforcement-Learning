@@ -2,11 +2,29 @@
 Evaluate trained FDRL model against baseline heuristics.
 """
 
+import argparse
 import os
 import sys
 import json
 import csv
+import shutil
+from pathlib import Path
 from datetime import datetime
+
+# Parse command line arguments BEFORE importing globals
+parser = argparse.ArgumentParser(description="Evaluate FDRL against baseline heuristics")
+parser.add_argument("--fdrl-only", action="store_true", help="Only run FDRL algorithm")
+parser.add_argument("--seed", type=int, default=None, help="Single seed to run (overrides config evaluation_seeds)")
+args = parser.parse_args()
+
+# Remove our custom args from sys.argv so they don't interfere with other modules
+# Filter out --fdrl-only flag
+sys.argv = [arg for arg in sys.argv if arg != '--fdrl-only']
+# Filter out --seed and its value if provided
+if '--seed' in sys.argv:
+    idx = sys.argv.index('--seed')
+    # Remove both --seed and the value after it
+    sys.argv = sys.argv[:idx] + sys.argv[idx+2:]
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -108,47 +126,65 @@ def run_single_evaluation(algo, seed):
     """Run a single evaluation and return metrics."""
     print(f"\n[EVAL] Running {algo} with seed {seed}")
     
-    # Set the configuration for this run
-    config = globals.config.copy()
-    config["seed"] = seed
-    
-    # Configure routing algorithm
-    if algo == "FDRL":
-        config["federated_learning"] = {
-            "enabled": True,
-            "training_mode": False
-        }
-        # Enable FDRL but keep existing routing
-        config["Routing_algorithm"]["GREEDY"] = True
-    elif algo == "GREEDY":
-        config["federated_learning"] = {"enabled": False}
-        config["Routing_algorithm"] = {"BATMAN": False, "GREEDY": True, "DSR": False, "ROUND_ROBIN": False}
-    elif algo == "ROUND_ROBIN":
-        config["federated_learning"] = {"enabled": False}
-        config["Routing_algorithm"] = {"BATMAN": False, "GREEDY": False, "DSR": False, "ROUND_ROBIN": True}
-    
-    globals.config = config
-    
-    # Reset global state to prevent index out of range and memory leaks across runs
+    # 1. Reset global state
+    from src.core import globals
     globals.config_index = 0
-    globals.data_configurations = None
     if hasattr(globals, 'gbl_tasks'): globals.gbl_tasks = []
     if hasattr(globals, 'gbl_batch_completed'): globals.gbl_batch_completed = []
     
-    # Force reload main to pick up state resets cleanly
-    import importlib
     import src.main
-    importlib.reload(src.main)
-    from src.main import main
+    import src.topology.topology
+    import json
+    import os
+    from datetime import datetime
+    
+    original_load = src.topology.topology.loadConfiguration
+
+    # 2. Intercept the configuration load
+    def mock_load_configuration(env, data_configurations, OGMs_tables):
+        edge_servers, gap = original_load(env, data_configurations, OGMs_tables)
+        
+        # Apply overrides safely without wiping out 'model_path' and other settings
+        globals.config["seed"] = seed
+        if algo == "FDRL":
+            globals.config["federated_learning"]["enabled"] = True
+            globals.config["federated_learning"]["training_mode"] = False
+            globals.config["Routing_algorithm"] = {"BATMAN": False, "GREEDY": True, "DSR": False, "ROUND_ROBIN": False}
+        elif algo == "GREEDY":
+            globals.config["federated_learning"]["enabled"] = False
+            globals.config["Routing_algorithm"] = {"BATMAN": False, "GREEDY": True, "DSR": False, "ROUND_ROBIN": False}
+        elif algo == "ROUND_ROBIN":
+            globals.config["federated_learning"]["enabled"] = False
+            globals.config["Routing_algorithm"] = {"BATMAN": False, "GREEDY": False, "DSR": False, "ROUND_ROBIN": True}
+            
+        # Save parameters used for this run
+        params_output = {
+            "algorithm": algo,
+            "seed": seed,
+            "config": globals.config.copy(),
+            "timestamp": datetime.now().isoformat()
+        }
+        
+        params_filename = f"results/parameters/parameters_used_{algo}_seed{seed}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        with open(params_filename, 'w') as f:
+            json.dump(params_output, f, indent=4)
+        print(f"[EVAL] Parameters written to {params_filename}")
+            
+        return edge_servers, gap
+        
+    # 3. Patch and run
+    src.main.loadConfiguration = mock_load_configuration
     
     try:
-        main()
+        src.main.main()
     except Exception as e:
         print(f"[EVAL] Simulation failed: {e}")
         import traceback
         traceback.print_exc()
         return None
-    
+    finally:
+        src.main.loadConfiguration = original_load
+        
     # Extract metrics
     return extract_metrics({
         "seed": seed,
@@ -159,15 +195,18 @@ def run_single_evaluation(algo, seed):
         "total_tasks": 0
     })
 
-
 def main():
     from src.core import globals
     
     fl_config = globals.config.get("federated_learning", {})
     evaluation_seeds = fl_config.get("evaluation_seeds", [99, 199, 299])
     
+    # Override seeds if single seed specified
+    if args.seed is not None:
+        evaluation_seeds = [args.seed]
+    
     # Algorithms to compare
-    algorithms = ["GREEDY", "ROUND_ROBIN", "FDRL"]
+    algorithms = ["FDRL"] if args.fdrl_only else ["ROUND_ROBIN", "FDRL"]
     
     # Run evaluations
     results = []

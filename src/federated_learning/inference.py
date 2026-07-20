@@ -301,7 +301,7 @@ class FDRLInference:
         # Map action to server
         target = self._map_action_to_server(action_idx, current_server, neighbors)
         
-        return target
+        return action_idx, target
     
     def predict_with_fallback(self, task, current_server, neighbors):
         """
@@ -336,6 +336,29 @@ class FDRLInference:
         phi_1 = self.config.get("weight_energy", 0.7)
         phi_2 = self.config.get("weight_response", 0.3)
         
+        # Get queueing delays
+        if target_server is None:
+            # Local execution
+            W_cpu = current_server.W_cpu()
+            W_net = current_server.W_net()
+            T_processing = task.d_cpu
+            T_transmission = 0
+            T_queue = W_cpu + W_net
+        else:
+            # Remote execution
+            W_cpu_remote = target_server.W_cpu()
+            W_net_remote = target_server.W_net()
+            T_processing = task.d_cpu
+            T_transmission = self._estimate_transmission_time(task, current_server, target_server)
+            T_queue = W_cpu_remote + W_net_remote
+        
+        T_total = T_processing + T_transmission + T_queue
+
+        # Add penalty if local queue is full and we chose local
+        if target_server is None:
+            if len(current_server.cpu_dev.queue) >= current_server._cpu_capacity:
+                return -1000.0  # Force offloading when queue is full
+
         # Calculate predicted time
         if target_server is None:
             # Local execution
@@ -349,21 +372,22 @@ class FDRLInference:
         
         T_total = T_processing + T_transmission
         
-        # Calculate predicted energy
+        # Energy calculation
         if target_server is None:
-            # Local execution
             E_cpu = current_server.compute_execution_energy(task.d_cpu, current_server.C_sen)
             E_net = 0
         else:
-            # Remote execution
             E_cpu = target_server.compute_execution_energy(task.d_cpu, target_server.C_sen)
             E_net = self._estimate_routing_energy(task.weight, current_server, target_server)
         
         E_total = E_cpu + E_net
         
-        # Calculate reward (minimize objective)
-        reward = -(phi_1 * T_total + phi_2 * E_total)
+        # Add penalty if local queue is full and we chose local
+        if target_server is None and action_idx == 0:
+            if len(current_server.cpu_dev.queue) >= current_server._cpu_capacity:
+                return -1000.0  # Force offloading when queue is full
         
+        reward = -(phi_1 * T_total + phi_2 * E_total)
         return reward
     
     def _estimate_transmission_time(self, task, current_server, target_server):
