@@ -241,13 +241,15 @@ class FDRLInference:
         
         # For offloading to MEO
         if action_idx == 2:
-            if self.meo_servers:
-                return self._get_nearest_server(current_server, list(self.meo_servers.values()))
+            meo_neighbors = [n for n in neighbors.keys() if self.satellite_types.get(n.name, "LEO") == "MEO"]
+            if meo_neighbors:
+                return self._get_nearest_server(current_server, meo_neighbors)
         
         # For offloading to GEO
         if action_idx == 3:
-            if self.geo_servers:
-                return self._get_nearest_server(current_server, list(self.geo_servers.values()))
+            geo_neighbors = [n for n in neighbors.keys() if self.satellite_types.get(n.name, "LEO") == "GEO"]
+            if geo_neighbors:
+                return self._get_nearest_server(current_server, geo_neighbors)
         
         # Fallback: return nearest neighbor
         if neighbors:
@@ -387,6 +389,10 @@ class FDRLInference:
             if len(current_server.cpu_dev.queue) >= current_server._cpu_capacity:
                 return -1.0  # Force offloading when queue is full
         
+        # Add penalty for exceeding the deadline
+        if T_total > task.deadline:
+            return -1.0
+
         reward = -(phi_1 * T_total + phi_2 * E_total)
         return reward / 1000.0
     
