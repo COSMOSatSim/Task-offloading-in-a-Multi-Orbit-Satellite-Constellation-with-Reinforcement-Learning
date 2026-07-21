@@ -19,7 +19,7 @@ def load_experiences(config):
     """Load experiences from file."""
     fl_config = config.get("federated_learning", {})
     data_dir = fl_config.get("data_dir", "data/fdrl_experiences")
-    filename = fl_config.get("experience_file", "experiences.pkl")
+    filename = fl_config.get("experience_file", "leo_experiences.pkl")
     
     filepath = os.path.join(data_dir, filename)
     
@@ -31,7 +31,11 @@ def load_experiences(config):
     with open(filepath, 'rb') as f:
         experiences = pickle.load(f)
     
-    print(f"[FDRL] Loaded {len(experiences)} experiences")
+    if isinstance(experiences, dict):
+        total_exps = sum(len(v) for v in experiences.values())
+        print(f"[FDRL] Loaded {total_exps} total experiences across {len(experiences)} LEO satellites")
+    else:
+        print(f"[FDRL] Loaded {len(experiences)} experiences")
     return experiences
 
 
@@ -83,27 +87,13 @@ def get_satellite_names_from_topology(config):
         return leo_names, meo_names, geo_names
 
 
-def distribute_experiences_to_leo(experiences, leo_names):
-    """Distribute experiences to LEO satellites (simulate data partitioning)."""
-    from collections import defaultdict
-    
-    # Group experiences by some criterion (e.g., satellite ID in state)
-    leo_experiences = defaultdict(list)
-    
-    for exp in experiences:
-        # Simple round-robin distribution
-        leo_idx = random.randint(0, len(leo_names) - 1)
-        leo_experiences[leo_names[leo_idx]].append(exp)
-    
-    return leo_experiences
-
-
 def train_hierarchical_model(config, experiences):
     """Train the hierarchical FDRL model."""
     fl_config = config.get("federated_learning", {})
     
-    # Get satellite names
-    leo_names, meo_names, geo_names = get_satellite_names_from_topology(config)
+    # Get satellite names (derive LEO names directly from experience keys)
+    _, meo_names, geo_names = get_satellite_names_from_topology(config)
+    leo_names = list(experiences.keys()) if isinstance(experiences, dict) else get_satellite_names_from_topology(config)[0]
     
     # Initialize orchestrator
     orchestrator = FDRLOrchestrator(config)
@@ -111,8 +101,8 @@ def train_hierarchical_model(config, experiences):
     
     print(f"[FDRL] Created hierarchy with {len(leo_names)} LEO, {len(meo_names)} MEO, {len(geo_names)} GEO")
     
-    # Distribute experiences to LEO trainers
-    leo_experiences = distribute_experiences_to_leo(experiences, leo_names)
+    # Use the authentic, localized experiences directly
+    leo_experiences = experiences
     
     total_distributed = 0
     for leo_name, exp_list in leo_experiences.items():
@@ -147,14 +137,14 @@ def main():
         print("[FDRL] No experiences to train on. Run collect_experiences.py first.")
         return
         
-    # Retroactively scale down rewards to avoid recollecting data
-    experiences = []
-    for state, action, reward, next_state, done in raw_experiences:
-        if reward <= -1000.0:
-            scaled_reward = -1.0
-        else:
-            scaled_reward = reward / 1000.0
-        experiences.append((state, action, scaled_reward, next_state, done))
+    # Retroactively scale down rewards and maintain the LEO dictionary structure
+    experiences = {}
+    for leo_name, exp_list in raw_experiences.items():
+        scaled_list = []
+        for state, action, reward, next_state, done in exp_list:
+            scaled_reward = -1.0 if reward <= -1000.0 else reward / 1000.0
+            scaled_list.append((state, action, scaled_reward, next_state, done))
+        experiences[leo_name] = scaled_list
     
     # Train the model
     orchestrator = train_hierarchical_model(config, experiences)

@@ -191,7 +191,7 @@
     // Data collection
     data_dir: "data/fdrl_experiences",
     save_experiences: true,         // Save replay buffer after simulation
-    experience_file: "experiences.pkl"
+    experience_file: "leo_experiences.pkl"
   },
   
   // Simulation seeds for FDRL phases
