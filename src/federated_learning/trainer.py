@@ -88,6 +88,7 @@ class LEOTrainer:
             self.model.parameters(),
             lr=config.get("learning_rate", 0.001)
         )
+        # LOSS !!!
         self.loss_fn = nn.SmoothL1Loss()
         
         # Replay buffer

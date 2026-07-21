@@ -132,7 +132,7 @@
     // Model architecture
     model_path: "models/dqn_global.pth",
     input_size: 23,                  // Number of state features
-    hidden_size: 64,                // Hidden layer size
+    hidden_size: 128,                // Hidden layer size
     output_size: 4,                  // Number of actions (SELF, LEO, MEO, GEO)
     
     // DQN hyperparameters
@@ -147,13 +147,13 @@
     epsilon_decay: 0.995,           // Exploration decay per experience
     
     // Training parameters
-    target_update_freq: 10,         // Steps between target model updates
-    local_training_steps: 100,      // Training steps per LEO per round
-    num_training_rounds: 400,        // Total federated rounds
+    target_update_freq: 30,         // Steps between target model updates
+    local_training_steps: 50,      // Training steps per LEO per round
+    num_training_rounds: 150,        // Total federated rounds
     patience_limit: 10,              // Early stopping patience (rounds without improvement)
     
     // Hierarchy structure
-    leo_per_meo: 10,                 // Number of LEO satellites per MEO cluster
+    leo_per_meo: 4,                 // Number of LEO satellites per MEO cluster
     meo_per_geo: 3,                 // Number of MEO satellites per GEO
     aggregation_type: "fedavg",     // "fedavg", "weighted", "equal"
     
