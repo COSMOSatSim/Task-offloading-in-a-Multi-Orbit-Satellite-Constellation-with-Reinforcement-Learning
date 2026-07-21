@@ -3,18 +3,16 @@ Hierarchical FDRL training modules.
 Implements LEO trainers, MEO aggregators, and GEO aggregators.
 """
 
-import torch
-import torch.nn as nn
-import torch.optim as optim
-import numpy as np
-from collections import defaultdict
-import random
 import os
 import pickle
+from collections import defaultdict
+
+import numpy as np
+import torch
+from torch import nn, optim
 
 from .dqn_model import DQNModel
 from .replay_buffer import ReplayBuffer
-
 
 # Global functions for FDRL data collection
 
@@ -24,7 +22,7 @@ def setup_fdrl_collection(server_map, config):
     from src.federated_learning.replay_buffer import ReplayBuffer
     
     # Check if buffer already exists to allow accumulation across seeds
-    if not hasattr(globals, 'fdrl_experience_buffer'):
+    if not hasattr(globals, "fdrl_experience_buffer"):
         globals.fdrl_experience_buffer = ReplayBuffer(
             capacity=config.get("federated_learning", {}).get("replay_buffer_capacity", 100000)
         )
@@ -38,7 +36,7 @@ def save_fdrl_experiences(config):
     """Save collected experiences to file."""
     from src.core import globals
     
-    if not hasattr(globals, 'fdrl_experience_buffer'):
+    if not hasattr(globals, "fdrl_experience_buffer"):
         print("[FDRL] No experience buffer found")
         return
     
@@ -53,9 +51,9 @@ def save_fdrl_experiences(config):
     print(f"[FDRL] Saved {len(globals.fdrl_experience_buffer)} experiences to {filepath}")
     
     # Also save per-LEO experiences if available
-    if hasattr(globals, 'fdrl_leo_experiences'):
+    if hasattr(globals, "fdrl_leo_experiences"):
         leo_filepath = os.path.join(data_dir, "leo_experiences.pkl")
-        with open(leo_filepath, 'wb') as f:
+        with open(leo_filepath, "wb") as f:
             pickle.dump(globals.fdrl_leo_experiences, f)
         print(f"[FDRL] Saved LEO-specific experiences to {leo_filepath}")
 
@@ -239,13 +237,12 @@ class MEOAggregator:
         if method == "fedavg":
             # Standard Federated Averaging
             return self._federated_average(client_weights)
-        elif method == "weighted":
+        if method == "weighted":
             # Weight by number of experiences
             weights = [client.total_experiences for client in self.leo_clients.values()]
             return self._weighted_average(client_weights, weights)
-        else:
-            # Equal weighting
-            return self._equal_average(client_weights)
+        # Equal weighting
+        return self._equal_average(client_weights)
     
     def _federated_average(self, weights_list):
         """Standard FedAvg: average all parameters."""
@@ -348,7 +345,7 @@ class GEOAggregator:
         """Save global model to file."""
         # Ensure directory exists
         import os
-        os.makedirs(os.path.dirname(path) if os.path.dirname(path) else '.', exist_ok=True)
+        os.makedirs(os.path.dirname(path) if os.path.dirname(path) else ".", exist_ok=True)
         torch.save(self.global_model.state_dict(), path)
     
     def load_model(self, path):
@@ -466,12 +463,12 @@ class FDRLOrchestrator:
             geo.distribute_global()
             
         # --- Calculate and return average loss ---
-        avg_loss = sum(round_losses) / len(round_losses) if round_losses else float('inf')
+        avg_loss = sum(round_losses) / len(round_losses) if round_losses else float("inf")
         return avg_loss
     
     def run_training(self, num_rounds):
         """Run multiple training rounds with Early Stopping."""
-        best_loss = float('inf')
+        best_loss = float("inf")
         patience_counter = 0
         patience_limit = self.config.get("patience_limit", 10)
         best_weights = None
@@ -531,7 +528,7 @@ class FDRLOrchestrator:
     def get_satellite_names(self):
         """Get all satellite names in the hierarchy."""
         return {
-            'leo': list(self.leo_trainers.keys()),
-            'meo': list(self.meo_aggregators.keys()),
-            'geo': list(self.geo_aggregators.keys())
+            "leo": list(self.leo_trainers.keys()),
+            "meo": list(self.meo_aggregators.keys()),
+            "geo": list(self.geo_aggregators.keys())
         }

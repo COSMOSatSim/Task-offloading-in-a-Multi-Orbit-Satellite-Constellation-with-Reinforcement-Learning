@@ -2,11 +2,11 @@
 Deep Q-Network model for task offloading decisions.
 """
 
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
-import numpy as np
 import random
+
+import numpy as np
+import torch
+from torch import nn
 
 
 class DQNModel(nn.Module):
@@ -25,7 +25,7 @@ class DQNModel(nn.Module):
             hidden_size: Size of hidden layers
             num_actions: Number of possible actions (4)
         """
-        super(DQNModel, self).__init__()
+        super().__init__()
         self.input_size = input_size
         self.hidden_size = hidden_size
         self.num_actions = num_actions
@@ -71,21 +71,20 @@ class DQNModel(nn.Module):
         if random.random() < epsilon:
             # Random exploration
             return random.choice(action_space)
+        # Exploitation: select action with highest Q-value
+        if isinstance(state, np.ndarray):
+            state_tensor = torch.FloatTensor(state).unsqueeze(0)
         else:
-            # Exploitation: select action with highest Q-value
-            if isinstance(state, np.ndarray):
-                state_tensor = torch.FloatTensor(state).unsqueeze(0)
-            else:
-                state_tensor = state.unsqueeze(0) if state.dim() == 1 else state
-            
-            with torch.no_grad():
-                q_values = self.forward(state_tensor).squeeze(0)
-                # Mask invalid actions
-                mask = torch.zeros_like(q_values)
-                for a in action_space:
-                    mask[a] = 1.0
-                q_values = q_values * mask
-                return torch.argmax(q_values).item()
+            state_tensor = state.unsqueeze(0) if state.dim() == 1 else state
+
+        with torch.no_grad():
+            q_values = self.forward(state_tensor).squeeze(0)
+            # Mask invalid actions
+            mask = torch.zeros_like(q_values)
+            for a in action_space:
+                mask[a] = 1.0
+            q_values = q_values * mask
+            return torch.argmax(q_values).item()
     
     def get_q_values(self, state):
         """

@@ -716,7 +716,7 @@ def SearchNode_Heuristic_v1(
         task_obj.required_disk = required_disk
         
         # 2. Inizializza l'engine FDRL (Salvato in globals per evitare rallentamenti)
-        if not hasattr(globals, 'fdrl_engine'):
+        if not hasattr(globals, "fdrl_engine"):
             globals.fdrl_engine = FDRLInference(fl_config.get("model_path", ""), globals.edge_servers_dict, config)
         fdrl_engine = globals.fdrl_engine
         
@@ -763,8 +763,8 @@ def SearchNode_Heuristic_v1(
         # =======================================================
         # NEW: Log FDRL Decision to CSV
         # =======================================================
-        import os
         import csv
+        import os
         
         log_file = f"results/fdrl_decisions_log_seed{config.get('seed', 'unknown')}.csv"
         file_exists = os.path.isfile(log_file)
@@ -804,7 +804,7 @@ def SearchNode_Heuristic_v1(
                 
                 # Save to LEO specific buffer if needed
                 sat_type = fdrl_engine.satellite_types.get(server_selected.name, "LEO")
-                if hasattr(globals, 'fdrl_leo_experiences') and sat_type == "LEO":
+                if hasattr(globals, "fdrl_leo_experiences") and sat_type == "LEO":
                     if server_selected.name not in globals.fdrl_leo_experiences:
                         globals.fdrl_leo_experiences[server_selected.name] = []
                     globals.fdrl_leo_experiences[server_selected.name].append((state, action_idx, reward, next_state, True))
@@ -826,15 +826,15 @@ def SearchNode_Heuristic_v1(
                 globals.fdrl_experience_buffer.push(state, action_idx, reward, next_state, done=True)
                 
                 sat_type = fdrl_engine.satellite_types.get(server_selected.name, "LEO")
-                if hasattr(globals, 'fdrl_leo_experiences') and sat_type == "LEO":
+                if hasattr(globals, "fdrl_leo_experiences") and sat_type == "LEO":
                     if server_selected.name not in globals.fdrl_leo_experiences:
                         globals.fdrl_leo_experiences[server_selected.name] = []
                     globals.fdrl_leo_experiences[server_selected.name].append((state, action_idx, reward, next_state, True))
                 
     else:
         # --- Fallback all'euristica ---
-        import os
         import csv
+        import os
         
         chosen_metric, reason = _filter_and_select_best_server(
             server_metrics,
@@ -864,17 +864,15 @@ def SearchNode_Heuristic_v1(
             if sat_type == "LEO":
                 if server_name == server_selected.name:
                     return "AP_LEO (Local)"
-                else:
-                    return "CLIENT_LEO"
-            elif sat_type == "MEO":
-                return "FOG_MEO"
-            elif sat_type == "GEO":
-                return "CLOUD_GEO"
-            else:
-                # For access points or unknown, check if it's the selected server
-                if server_name == server_selected.name:
-                    return "AP_LEO (Local)"
                 return "CLIENT_LEO"
+            if sat_type == "MEO":
+                return "FOG_MEO"
+            if sat_type == "GEO":
+                return "CLOUD_GEO"
+            # For access points or unknown, check if it's the selected server
+            if server_name == server_selected.name:
+                return "AP_LEO (Local)"
+            return "CLIENT_LEO"
         
         # Determine status and target
         if chosen_metric is not None:

@@ -3,6 +3,7 @@ import glob
 import os
 from collections import Counter
 
+
 def analyze_log(file_path, decision_type="UNKNOWN"):
     """
     Analyze a decision log file (FDRL or Greedy).
@@ -17,7 +18,7 @@ def analyze_log(file_path, decision_type="UNKNOWN"):
     failure_reasons = Counter()
 
     try:
-        with open(file_path, mode='r', newline='') as f:
+        with open(file_path, newline="") as f:
             reader = csv.DictReader(f)
             for row in reader:
                 total_tasks += 1
@@ -91,7 +92,7 @@ def analyze_multiple_logs(file_paths, decision_type="UNKNOWN"):
         file_failures = Counter()
         
         try:
-            with open(file_path, mode='r', newline='') as f:
+            with open(file_path, newline="") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
                     file_total += 1
@@ -117,10 +118,10 @@ def analyze_multiple_logs(file_paths, decision_type="UNKNOWN"):
             seed_name = os.path.basename(file_path)
             file_completion = (file_accepted / file_total) * 100
             file_reports.append({
-                'file': seed_name,
-                'total': file_total,
-                'accepted': file_accepted,
-                'completion': file_completion
+                "file": seed_name,
+                "total": file_total,
+                "accepted": file_accepted,
+                "completion": file_completion
             })
     
     if total_tasks == 0:
@@ -161,7 +162,7 @@ def analyze_multiple_logs(file_paths, decision_type="UNKNOWN"):
         print("-" * 70)
         print(f"{'Seed File':<35} {'Total':>8} {'Accepted':>10} {'Completion':>10}")
         print("-" * 70)
-        for report in sorted(file_reports, key=lambda x: x['file']):
+        for report in sorted(file_reports, key=lambda x: x["file"]):
             print(f"{report['file']:<35} {report['total']:>8} {report['accepted']:>10} {report['completion']:>9.2f}%")
         print("=" * 70)
 
@@ -188,7 +189,7 @@ if __name__ == "__main__":
     else:
         # Auto-detect files based on type
         if args.type == "fdrl" or args.type == "both":
-            fdrl_files = glob.glob('results/fdrl_decisions_log_seed*.csv')
+            fdrl_files = glob.glob("results/fdrl_decisions_log_seed*.csv")
             if fdrl_files:
                 if args.aggregate:
                     analyze_multiple_logs(fdrl_files, "FDRL")
@@ -199,7 +200,7 @@ if __name__ == "__main__":
                 print("No FDRL decision log files found in the 'results/' directory.")
         
         if args.type == "greedy" or args.type == "both":
-            greedy_files = glob.glob('results/greedy_decisions_log_seed*.csv')
+            greedy_files = glob.glob("results/greedy_decisions_log_seed*.csv")
             if greedy_files:
                 if args.aggregate:
                     analyze_multiple_logs(greedy_files, "GREEDY")
@@ -209,5 +210,5 @@ if __name__ == "__main__":
             else:
                 print("No Greedy decision log files found in the 'results/' directory.")
         
-        if args.type == "both" and not glob.glob('results/fdrl_decisions_log_seed*.csv') and not glob.glob('results/greedy_decisions_log_seed*.csv'):
+        if args.type == "both" and not glob.glob("results/fdrl_decisions_log_seed*.csv") and not glob.glob("results/greedy_decisions_log_seed*.csv"):
             print("No decision log files found in the 'results/' directory.")

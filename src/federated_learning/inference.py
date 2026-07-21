@@ -3,8 +3,9 @@ FDRL inference engine for task offloading decisions.
 Integrates with EdgeServer to provide offloading target selection.
 """
 
-import torch
 import numpy as np
+import torch
+
 from .dqn_model import DQNModel
 
 
@@ -193,7 +194,7 @@ class FDRLInference:
         
         # Current time in simulation (normalized by duration)
         sim_duration = self.config.get("simulation_duration", 300)
-        current_time = current_server.env.now if hasattr(current_server, 'env') else 0
+        current_time = current_server.env.now if hasattr(current_server, "env") else 0
         features.append(current_time / sim_duration)
         
         return np.array(features)
@@ -263,11 +264,11 @@ class FDRLInference:
             return None
         
         # If we have latency info, use it
-        if hasattr(current_server, 'latency') and current_server.latency:
+        if hasattr(current_server, "latency") and current_server.latency:
             # Sort by latency (ascending)
             sorted_candidates = sorted(
                 candidates,
-                key=lambda s: current_server.latency.get(s, float('inf'))
+                key=lambda s: current_server.latency.get(s, float("inf"))
             )
             return sorted_candidates[0] if sorted_candidates else None
         
@@ -399,7 +400,7 @@ class FDRLInference:
     def _estimate_transmission_time(self, task, current_server, target_server):
         """Estimate transmission time for a task."""
         # Use latency if available
-        if hasattr(current_server, 'latency') and target_server.name in current_server.latency:
+        if hasattr(current_server, "latency") and target_server.name in current_server.latency:
             latency = current_server.latency[target_server]
             # Convert image size to bytes and estimate time
             image_size_bytes = task.weight * 1024 * 1024  # MB to bytes
@@ -415,7 +416,7 @@ class FDRLInference:
     def _estimate_routing_energy(self, image_size_MB, current_server, target_server):
         """Estimate routing energy for transmitting data."""
         Ptrasm = self.config.get("Ptrasm", 1.0)
-        if hasattr(current_server, 'bandwidth') and target_server.name in current_server.bandwidth:
+        if hasattr(current_server, "bandwidth") and target_server.name in current_server.bandwidth:
             bandwidth = current_server.bandwidth[target_server]  # Mbps
             bandwidth_bps = bandwidth * 1024 * 1024  # Mbps to bps
             file_size_bytes = image_size_MB * 1024 * 1024  # MB to bytes

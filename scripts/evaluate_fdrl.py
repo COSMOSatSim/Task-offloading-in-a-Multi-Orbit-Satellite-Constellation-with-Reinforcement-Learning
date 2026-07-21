@@ -3,12 +3,10 @@ Evaluate trained FDRL model against baseline heuristics.
 """
 
 import argparse
+import csv
+import json
 import os
 import sys
-import json
-import csv
-import shutil
-from pathlib import Path
 from datetime import datetime
 
 # Parse command line arguments BEFORE importing globals
@@ -19,10 +17,10 @@ args = parser.parse_args()
 
 # Remove our custom args from sys.argv so they don't interfere with other modules
 # Filter out --fdrl-only flag
-sys.argv = [arg for arg in sys.argv if arg != '--fdrl-only']
+sys.argv = [arg for arg in sys.argv if arg != "--fdrl-only"]
 # Filter out --seed and its value if provided
-if '--seed' in sys.argv:
-    idx = sys.argv.index('--seed')
+if "--seed" in sys.argv:
+    idx = sys.argv.index("--seed")
     # Remove both --seed and the value after it
     sys.argv = sys.argv[:idx] + sys.argv[idx+2:]
 
@@ -129,14 +127,13 @@ def run_single_evaluation(algo, seed):
     # 1. Reset global state
     from src.core import globals
     globals.config_index = 0
-    if hasattr(globals, 'gbl_tasks'): globals.gbl_tasks = []
-    if hasattr(globals, 'gbl_batch_completed'): globals.gbl_batch_completed = []
+    if hasattr(globals, "gbl_tasks"): globals.gbl_tasks = []
+    if hasattr(globals, "gbl_batch_completed"): globals.gbl_batch_completed = []
     
+    from datetime import datetime
+
     import src.main
     import src.topology.topology
-    import json
-    import os
-    from datetime import datetime
     
     original_load = src.topology.topology.loadConfiguration
 
@@ -166,7 +163,7 @@ def run_single_evaluation(algo, seed):
         }
         
         params_filename = f"results/parameters/parameters_used_{algo}_seed{seed}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-        with open(params_filename, 'w') as f:
+        with open(params_filename, "w") as f:
             json.dump(params_output, f, indent=4)
         print(f"[EVAL] Parameters written to {params_filename}")
             
@@ -226,7 +223,7 @@ def main():
     output_file = f"{output_dir}/fdrl_evaluation_{timestamp}.csv"
     os.makedirs(output_dir, exist_ok=True)
     
-    with open(output_file, 'w', newline='') as f:
+    with open(output_file, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=["algorithm", "seed", "task_completion_rate", "avg_latency", "avg_energy", "total_tasks"])
         writer.writeheader()
         writer.writerows(results)

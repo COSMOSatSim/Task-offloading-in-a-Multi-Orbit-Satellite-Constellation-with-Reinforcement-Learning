@@ -338,13 +338,13 @@ class EdgeServer:
             return
         
         try:
-            from src.federated_learning.inference import FDRLInference
             from src.core import globals
+            from src.federated_learning.inference import FDRLInference
             
             model_path = globals.config.get("federated_learning", {}).get("model_path", "models/dqn_global.pth")
             
             # Build server map if not exists
-            if not hasattr(globals, 'edge_servers_dict'):
+            if not hasattr(globals, "edge_servers_dict"):
                 globals.edge_servers_dict = {s.name: s for s in globals.edge_servers if s}
             
             self.fdrl_inference = FDRLInference(
@@ -407,11 +407,11 @@ class EdgeServer:
         
         if self.fdrl_inference is not None:
             # Store experience in global buffer for hierarchical training
-            if hasattr(globals, 'fdrl_experience_buffer'):
+            if hasattr(globals, "fdrl_experience_buffer"):
                 globals.fdrl_experience_buffer.push(state, action, reward, next_state, done)
             
             # Also store in LEO-specific buffer if available
-            if hasattr(globals, 'fdrl_leo_experiences'):
+            if hasattr(globals, "fdrl_leo_experiences"):
                 if self.name not in globals.fdrl_leo_experiences:
                     globals.fdrl_leo_experiences[self.name] = []
                 globals.fdrl_leo_experiences[self.name].append((state, action, reward, next_state, done))

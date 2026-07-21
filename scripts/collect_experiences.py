@@ -4,11 +4,9 @@ This script runs multiple simulations with different seeds to build
 a diverse training dataset.
 """
 
-import json
 import os
-import sys
 import pickle
-import time
+import sys
 
 # Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -21,7 +19,7 @@ def setup_fdrl_collection(server_map, config):
     from src.federated_learning.replay_buffer import ReplayBuffer
     
     # Check if buffer already exists to allow accumulation across seeds
-    if not hasattr(globals, 'fdrl_experience_buffer'):
+    if not hasattr(globals, "fdrl_experience_buffer"):
         globals.fdrl_experience_buffer = ReplayBuffer(
             capacity=config.get("federated_learning", {}).get("replay_buffer_capacity", 100000)
         )
@@ -33,7 +31,7 @@ def setup_fdrl_collection(server_map, config):
 
 def save_fdrl_experiences(config):
     """Save collected experiences to file."""
-    if not hasattr(globals, 'fdrl_experience_buffer'):
+    if not hasattr(globals, "fdrl_experience_buffer"):
         print("[FDRL] No experience buffer found")
         return
     
@@ -48,9 +46,9 @@ def save_fdrl_experiences(config):
     print(f"[FDRL] Saved {len(globals.fdrl_experience_buffer)} experiences to {filepath}")
     
     # Also save per-LEO experiences if available
-    if hasattr(globals, 'fdrl_leo_experiences'):
+    if hasattr(globals, "fdrl_leo_experiences"):
         leo_filepath = os.path.join(data_dir, "leo_experiences.pkl")
-        with open(leo_filepath, 'wb') as f:
+        with open(leo_filepath, "wb") as f:
             pickle.dump(globals.fdrl_leo_experiences, f)
         print(f"[FDRL] Saved LEO-specific experiences to {leo_filepath}")
 
@@ -61,8 +59,8 @@ def run_training_simulation(seed):
 
     # Save original state
     original_config = globals.config.copy()
-    original_data_configs = getattr(globals, 'data_configurations', None)
-    original_config_index = getattr(globals, 'config_index', 0)
+    original_data_configs = getattr(globals, "data_configurations", None)
+    original_config_index = getattr(globals, "config_index", 0)
 
     try:
         config = globals.config
@@ -82,6 +80,7 @@ def run_training_simulation(seed):
 
         # Import main AFTER setting config (this ensures FDRL setup sees training_mode=True)
         import importlib
+
         import src.main
         importlib.reload(src.main)  # Force reload to pick up config changes
         from src.main import main
@@ -119,7 +118,7 @@ def run_training_simulations():
             run_training_simulation(seed)
             
             # Update total experience count accurately
-            if hasattr(globals, 'fdrl_experience_buffer'):
+            if hasattr(globals, "fdrl_experience_buffer"):
                 total_experiences = len(globals.fdrl_experience_buffer)
                 print(f"[FDRL] Current buffer size: {total_experiences} experiences")
         except Exception as e:
@@ -136,7 +135,7 @@ def collect_single_simulation():
     fl_config = config.get("federated_learning", {})
     
     # Set up FDRL collection
-    setup_fdrl_collection(globals.edge_servers_dict if hasattr(globals, 'edge_servers_dict') else {}, config)
+    setup_fdrl_collection(globals.edge_servers_dict if hasattr(globals, "edge_servers_dict") else {}, config)
     
     # Update config
     config["federated_learning"]["training_mode"] = True
@@ -161,13 +160,13 @@ if __name__ == "__main__":
     from src.core import globals
     
     # Initialize server map if not exists
-    if not hasattr(globals, 'edge_servers_dict'):
+    if not hasattr(globals, "edge_servers_dict"):
         globals.edge_servers_dict = {}
     
     # Check if we should run multiple simulations or just one
     import argparse
-    parser = argparse.ArgumentParser(description='Collect FDRL training experiences')
-    parser.add_argument('--single', action='store_true', help='Run single simulation instead of multiple seeds')
+    parser = argparse.ArgumentParser(description="Collect FDRL training experiences")
+    parser.add_argument("--single", action="store_true", help="Run single simulation instead of multiple seeds")
     args = parser.parse_args()
     
     if args.single:

@@ -5,14 +5,11 @@ Loads collected experiences and trains the hierarchical DQN model.
 
 import os
 import sys
-import torch
-import json
-import random
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.federated_learning.trainer import FDRLOrchestrator
 from src.core import globals
+from src.federated_learning.trainer import FDRLOrchestrator
 
 
 def load_experiences(config):
@@ -28,7 +25,7 @@ def load_experiences(config):
         return None
     
     import pickle
-    with open(filepath, 'rb') as f:
+    with open(filepath, "rb") as f:
         experiences = pickle.load(f)
     
     if isinstance(experiences, dict):
@@ -48,7 +45,7 @@ def get_satellite_names_from_topology(config):
         geo_names = []
         
         # If we have edge_servers available, extract names and types
-        if hasattr(globals, 'edge_servers') and globals.edge_servers:
+        if hasattr(globals, "edge_servers") and globals.edge_servers:
             from src.classes.StaticSatellite import get_satellite_type
             
             for server in globals.edge_servers:
@@ -151,7 +148,7 @@ def main():
     
     # Save global model
     model_path = fl_config.get("model_path", "models/dqn_global.pth")
-    os.makedirs(os.path.dirname(model_path) if os.path.dirname(model_path) else '.', exist_ok=True)
+    os.makedirs(os.path.dirname(model_path) if os.path.dirname(model_path) else ".", exist_ok=True)
     orchestrator.save_global_model(model_path)
     
     print(f"[FDRL] Training complete. Model saved to {model_path}")

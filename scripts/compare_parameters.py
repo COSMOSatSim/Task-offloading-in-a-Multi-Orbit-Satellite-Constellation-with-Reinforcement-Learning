@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 """Compare parameters_used files to check for differences."""
 
-import json
 import glob
+import json
 import os
 import sys
-from pathlib import Path
 
 
 def load_params_file(filepath):
     """Load a parameters_used JSON file."""
-    with open(filepath, 'r') as f:
+    with open(filepath) as f:
         return json.load(f)
 
 
-def flatten_config(config, parent_key='', sep='_'):
+def flatten_config(config, parent_key="", sep="_"):
     """Flatten a nested config dict into a single level with dot-separated keys."""
     items = []
     if isinstance(config, dict):
@@ -34,7 +33,7 @@ def compare_all_parameters(params_dir="results/parameters", output_file=None):
     # Redirect output to file if specified
     if output_file:
         original_stdout = sys.stdout
-        sys.stdout = open(output_file, 'w')
+        sys.stdout = open(output_file, "w")
     
     try:
         if not params_files:
@@ -48,7 +47,7 @@ def compare_all_parameters(params_dir="results/parameters", output_file=None):
         for filepath in params_files:
             try:
                 data = load_params_file(filepath)
-                data['_filepath'] = filepath
+                data["_filepath"] = filepath
                 all_params.append(data)
                 print(f"  Loaded: {os.path.basename(filepath)}")
                 print(f"    Algorithm: {data['algorithm']}, Seed: {data['seed']}, Time: {data['timestamp']}")
@@ -67,12 +66,12 @@ def compare_all_parameters(params_dir="results/parameters", output_file=None):
                 p2 = all_params[j]
                 
                 # Skip if same algorithm and seed (shouldn't happen but just in case)
-                if p1['algorithm'] == p2['algorithm'] and p1['seed'] == p2['seed']:
+                if p1["algorithm"] == p2["algorithm"] and p1["seed"] == p2["seed"]:
                     continue
                 
                 # Check if configs differ
-                config1 = p1['config']
-                config2 = p2['config']
+                config1 = p1["config"]
+                config2 = p2["config"]
                 
                 # Flatten for easier comparison
                 flat1 = flatten_config(config1)
@@ -88,16 +87,16 @@ def compare_all_parameters(params_dir="results/parameters", output_file=None):
                         value_diffs[key] = (flat1[key], flat2[key])
                 
                 # Check if differences are only seed and/or Routing_algorithm (expected between different algos)
-                expected_diff_keys = {'seed'}
-                expected_diff_keys.update(k for k in value_diffs if k.startswith('Routing_algorithm_'))
+                expected_diff_keys = {"seed"}
+                expected_diff_keys.update(k for k in value_diffs if k.startswith("Routing_algorithm_"))
                 if not diff_keys and set(value_diffs.keys()) == expected_diff_keys:
                     continue
                 
                 if diff_keys or value_diffs:
                     differences_found = True
-                    print(f"\n--- DIFFERENCE between ---")
+                    print("\n--- DIFFERENCE between ---")
                     print(f"  {os.path.basename(p1['_filepath'])}")
-                    print(f"  and")
+                    print("  and")
                     print(f"  {os.path.basename(p2['_filepath'])}")
                     
                     if diff_keys:
@@ -105,7 +104,7 @@ def compare_all_parameters(params_dir="results/parameters", output_file=None):
                         print(f"  Keys only in second: {sorted(diff_keys & set(flat2.keys()))}")
                     
                     if value_diffs:
-                        print(f"\n  Different values:")
+                        print("\n  Different values:")
                         for key, (v1, v2) in sorted(value_diffs.items()):
                             print(f"    {key}: {v1} != {v2}")
         
@@ -119,11 +118,11 @@ def compare_all_parameters(params_dir="results/parameters", output_file=None):
         # Show unique algorithm/seed combinations
         unique_combos = set()
         for p in all_params:
-            unique_combos.add((p['algorithm'], p['seed']))
+            unique_combos.add((p["algorithm"], p["seed"]))
         
         print(f"Unique (algorithm, seed) combinations: {len(unique_combos)}")
         for algo, seed in sorted(unique_combos):
-            count = sum(1 for p in all_params if p['algorithm'] == algo and p['seed'] == seed)
+            count = sum(1 for p in all_params if p["algorithm"] == algo and p["seed"] == seed)
             print(f"  {algo}, seed={seed}: {count} file(s)")
     
     finally:

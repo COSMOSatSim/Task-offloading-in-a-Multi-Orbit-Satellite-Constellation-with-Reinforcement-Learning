@@ -151,7 +151,7 @@ def main():
     globals.other_server_counter = {server.name: 0 for server in globals.edge_servers}
 
     # Build global server map for FDRL
-    if not hasattr(globals, 'edge_servers_dict'):
+    if not hasattr(globals, "edge_servers_dict"):
         globals.edge_servers_dict = {s.name: s for s in globals.edge_servers if s}
 
     # FDRL: Setup data collection if enabled (moved inside main() to ensure it runs per simulation)

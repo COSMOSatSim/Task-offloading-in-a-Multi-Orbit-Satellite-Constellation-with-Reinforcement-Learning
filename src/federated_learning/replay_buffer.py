@@ -3,11 +3,12 @@ Experience replay buffer for DQN training.
 Stores (state, action, reward, next_state, done) tuples.
 """
 
-from collections import deque
-import random
-import numpy as np
-import pickle
 import os
+import pickle
+import random
+from collections import deque
+
+import numpy as np
 
 
 class ReplayBuffer:
@@ -64,13 +65,13 @@ class ReplayBuffer:
     def save(self, filepath):
         """Save buffer contents to file."""
         # Ensure directory exists
-        os.makedirs(os.path.dirname(filepath) if os.path.dirname(filepath) else '.', exist_ok=True)
-        with open(filepath, 'wb') as f:
+        os.makedirs(os.path.dirname(filepath) if os.path.dirname(filepath) else ".", exist_ok=True)
+        with open(filepath, "wb") as f:
             pickle.dump(list(self.buffer), f)
     
     def load(self, filepath):
         """Load buffer contents from file."""
-        with open(filepath, 'rb') as f:
+        with open(filepath, "rb") as f:
             self.buffer = deque(pickle.load(f), maxlen=self.capacity)
     
     def clear(self):
