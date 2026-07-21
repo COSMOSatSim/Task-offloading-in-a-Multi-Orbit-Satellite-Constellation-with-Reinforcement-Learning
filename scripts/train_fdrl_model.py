@@ -118,7 +118,7 @@ def train_hierarchical_model(config, experiences):
     print(f"[FDRL] Total experiences distributed: {total_distributed}")
     
     # Run training
-    num_rounds = fl_config.get("num_training_rounds", 50)
+    num_rounds = fl_config.get("num_training_rounds", 300)
     print(f"[FDRL] Starting hierarchical training for {num_rounds} rounds...")
     orchestrator.run_training(num_rounds)
     
