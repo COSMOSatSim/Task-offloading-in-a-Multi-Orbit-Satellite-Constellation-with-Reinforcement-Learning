@@ -168,15 +168,8 @@
       energy: [0, 100000]
     },
     
-    // Simulation seeds
-    // 50 seeds will generate ~5,600 experiences, giving each LEO ~140 experiences.
-    training_seeds: [
-        10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
-        20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
-        30, 31, 32, 33, 34, 35, 36, 37, 38, 39,
-        40, 41, 42, 43, 44, 45, 46, 47, 48, 49,
-        50, 51, 52, 53, 54, 55, 56, 57, 58, 59
-    ],
+    // Training seed range - seeds will be generated from start to end (inclusive)
+    training_seed_range: [1, 500],
     
     // 10 seeds to prove the model's performance is statistically stable
     evaluation_seeds: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],

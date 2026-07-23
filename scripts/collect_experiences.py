@@ -105,7 +105,14 @@ def run_training_simulations():
     """Run multiple training simulations with different seeds."""
     config = globals.config
     fl_config = config.get("federated_learning", {})
-    seeds = fl_config.get("training_seeds", [10, 20, 30, 40, 50])
+    
+    # Get seed range and generate seeds
+    seed_range = fl_config.get("training_seed_range", [1, 500])
+    if isinstance(seed_range, list) and len(seed_range) == 2:
+        seeds = list(range(seed_range[0], seed_range[1] + 1))
+    else:
+        # Fallback to old training_seeds format for backward compatibility
+        seeds = fl_config.get("training_seeds", list(range(1, 501)))
     
     total_experiences = 0
     
