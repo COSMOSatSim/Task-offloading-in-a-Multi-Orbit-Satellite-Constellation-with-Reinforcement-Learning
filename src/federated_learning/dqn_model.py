@@ -12,11 +12,11 @@ from torch import nn
 class DQNModel(nn.Module):
     """
     Simple feedforward DQN for task offloading.
-    Input: State vector (25 dimensions)
+    Input: State vector (23 dimensions)
     Output: Q-values for each action (4 actions: Self, LEO, MEO, GEO)
     """
     
-    def __init__(self, input_size=25, hidden_size=64, num_actions=4):
+    def __init__(self, input_size=23, hidden_size=64, num_actions=4):
         """
         Initialize DQN model.
         

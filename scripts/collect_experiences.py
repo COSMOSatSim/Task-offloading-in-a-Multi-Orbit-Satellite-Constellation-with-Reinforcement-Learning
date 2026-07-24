@@ -37,8 +37,8 @@ def save_fdrl_experiences(config):
     
     fl_config = config.get("federated_learning", {})
     data_dir = fl_config.get("data_dir", "data/fdrl_experiences")
-    filename = fl_config.get("experience_file", "experiences.pkl")
-    
+    filename = "experiences.pkl"
+
     os.makedirs(data_dir, exist_ok=True)
     filepath = os.path.join(data_dir, filename)
     

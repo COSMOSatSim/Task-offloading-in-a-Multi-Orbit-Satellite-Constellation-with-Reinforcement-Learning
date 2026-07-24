@@ -88,17 +88,17 @@ class FDRLInference:
         """
         Extract feature vector for DQN state input.
         
-        Features (25 dimensions):
+        Features (23 dimensions):
         - Task features (10): type one-hot, weight, d_cpu, d_net, deadline, ram, disk
         - Server features (10): type one-hot, energy, queue lengths, cpu/net util
-        - Network features (5): neighbor count, avg latency/bandwidth, time in orbit
+        - Network features (3): neighbor count, avg latency/bandwidth, time in orbit
         
         Args:
             task: Task object
             current_server: Current EdgeServer
             
         Returns:
-            numpy array of shape (25,)
+            numpy array of shape (23,)
         """
         features = []
         

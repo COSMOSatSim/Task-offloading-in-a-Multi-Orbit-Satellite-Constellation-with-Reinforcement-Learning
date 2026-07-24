@@ -134,13 +134,11 @@ def main():
         print("[FDRL] No experiences to train on. Run collect_experiences.py first.")
         return
         
-    # Retroactively scale down rewards and maintain the LEO dictionary structure
     experiences = {}
     for leo_name, exp_list in raw_experiences.items():
         scaled_list = []
         for state, action, reward, next_state, done in exp_list:
-            scaled_reward = -1.0 if reward <= -1000.0 else reward / 1000.0
-            scaled_list.append((state, action, scaled_reward, next_state, done))
+            scaled_list.append((state, action, reward, next_state, done))
         experiences[leo_name] = scaled_list
     
     # Train the model

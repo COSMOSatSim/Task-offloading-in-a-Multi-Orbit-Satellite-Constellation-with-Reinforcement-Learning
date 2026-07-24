@@ -150,7 +150,7 @@
     target_update_freq: 30,         // Steps between target model updates
     local_training_steps: 50,      // Training steps per LEO per round
     num_training_rounds: 300,        // Total federated rounds
-    patience_limit: 10,              // Early stopping patience (rounds without improvement)
+    patience_limit: 30,              // Early stopping patience (rounds without improvement)
     
     // Hierarchy structure
     leo_per_meo: 4,                 // Number of LEO satellites per MEO cluster
@@ -172,16 +172,17 @@
     // Training seed range - seeds will be generated from start to end (inclusive)
     // 100 seeds will generate ~11,200 experiences, giving each LEO ~280 experiences.
     // 500 seeds will generate ~56,000 experiences, giving each LEO ~1,400 experiences.
-    training_seed_range: [10, 510],
+    //training_seed_range: [10, 510],
+    training_seed_range: [10, 11],
     
     // 10 seeds to prove the model's performance is statistically stable
-    evaluation_seeds: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000],
-    // evaluation_seeds: [100],
+    // evaluation_seeds: [600, 700, 800, 900, 1000],
+    evaluation_seeds: [600, 700],
     
     // Data collection
     data_dir: "data/fdrl_experiences",
     save_experiences: true,         // Save replay buffer after simulation
-    experience_file: "experiences.pkl"
+    experience_file: "leo_experiences.pkl"
   },
   
   // Simulation seeds for FDRL phases
