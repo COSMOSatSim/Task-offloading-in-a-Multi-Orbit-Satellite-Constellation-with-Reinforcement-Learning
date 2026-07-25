@@ -3,10 +3,11 @@ FDRL inference engine for task offloading decisions.
 Integrates with EdgeServer to provide offloading target selection.
 """
 
-import numpy as np
-import torch
 import logging
 import os
+
+import numpy as np
+import torch
 
 from .actor_critic_model import ActorCriticModel
 

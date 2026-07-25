@@ -1,8 +1,10 @@
-import pickle
-import numpy as np
-from collections import Counter
-import sys
 import os
+import pickle
+import sys
+from collections import Counter
+
+import numpy as np
+
 
 def inspect_pkl(file_path):
     if not os.path.exists(file_path):
@@ -11,7 +13,7 @@ def inspect_pkl(file_path):
 
     print(f"Loading {file_path}...")
     try:
-        with open(file_path, 'rb') as f:
+        with open(file_path, "rb") as f:
             data = pickle.load(f)
     except Exception as e:
         print(f"Failed to load pickle file: {e}")
@@ -46,7 +48,7 @@ def inspect_pkl(file_path):
         return
 
     print(f"\n{'='*50}")
-    print(f"DATASET ANALYSIS")
+    print("DATASET ANALYSIS")
     print(f"{'='*50}")
     print(f"Total Experiences: {total_exps}")
     
@@ -66,7 +68,7 @@ def inspect_pkl(file_path):
     for sat_name, exp_list in data.items():
         if exp_list:
             sample_state = exp_list[0][0]
-            print(f"\nSTATE VECTOR:")
+            print("\nSTATE VECTOR:")
             print(f"  - Shape/Length: {len(sample_state)}")
             print(f"  - First sample: {sample_state}")
             break

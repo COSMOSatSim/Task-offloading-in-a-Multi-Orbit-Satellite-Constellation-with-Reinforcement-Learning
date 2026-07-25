@@ -1,6 +1,7 @@
 import pickle
-import numpy as np
 from collections import defaultdict
+
+import numpy as np
 
 with open("data/fdrl_experiences/leo_experiences.pkl", "rb") as f:
     experiences = pickle.load(f)

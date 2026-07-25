@@ -1,8 +1,9 @@
+import numpy as np
 import torch
 import torch.nn.functional as F
 from torch import nn
 from torch.distributions import Categorical
-import numpy as np
+
 
 class ActorCriticModel(nn.Module):
     def __init__(self, input_size=23, hidden_size=256, num_actions=4):

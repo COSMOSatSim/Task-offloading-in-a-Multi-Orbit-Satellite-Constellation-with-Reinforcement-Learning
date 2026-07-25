@@ -1,4 +1,5 @@
 import torch
+
 from src.federated_learning.actor_critic_model import ActorCriticModel
 
 model = ActorCriticModel(input_size=23, hidden_size=256, num_actions=4)
@@ -7,6 +8,7 @@ model.eval()
 
 # Sample a few real states from your leo_experiences.pkl
 import pickle
+
 with open("data/fdrl_experiences/leo_experiences.pkl", "rb") as f:
     experiences = pickle.load(f)
 

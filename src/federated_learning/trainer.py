@@ -3,10 +3,9 @@ Hierarchical FDRL training modules.
 Implements LEO trainers, MEO aggregators, and GEO aggregators.
 """
 
-import os
 import logging
+import os
 import pickle
-import csv
 from collections import defaultdict
 
 import numpy as np
