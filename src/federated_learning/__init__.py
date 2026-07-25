@@ -8,7 +8,7 @@ FDRL decides WHERE a task should be executed (Self, LEO neighbor, MEO, GEO).
 The existing network routing algorithms (BATMAN, GREEDY, ROUND_ROBIN, DSR) handle HOW the task reaches its destination.
 """
 
-from .dqn_model import DQNModel
+from .actor_critic_model import ActorCriticModel
 from .inference import FDRLInference
 from .replay_buffer import ReplayBuffer
 from .trainer import (
@@ -22,7 +22,7 @@ from .trainer import (
 
 __all__ = [
     "ReplayBuffer",
-    "DQNModel", 
+    "ActorCriticModel", 
     "LEOTrainer",
     "MEOAggregator", 
     "GEOAggregator",

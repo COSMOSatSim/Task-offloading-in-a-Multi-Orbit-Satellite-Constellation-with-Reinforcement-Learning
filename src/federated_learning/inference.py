@@ -5,9 +5,19 @@ Integrates with EdgeServer to provide offloading target selection.
 
 import numpy as np
 import torch
+import logging
+import os
 
-from .dqn_model import DQNModel
+from .actor_critic_model import ActorCriticModel
 
+os.makedirs("logs", exist_ok=True)
+logging.basicConfig(
+    filename="logs/fdrl_inference.log",
+    filemode="w",
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s"
+)
+logger = logging.getLogger("FDRL")
 
 class FDRLInference:
     """
@@ -44,7 +54,7 @@ class FDRLInference:
         }
         
         # Initialize model
-        self.model = DQNModel(**model_config)
+        self.model = ActorCriticModel(**model_config)
         self._load_model()
         
         # Build satellite type index
@@ -293,15 +303,7 @@ class FDRLInference:
         """
         # Extract features
         state = self._extract_features(task, current_server)
-        
-        # Get action using model
-        if is_training:
-            action_idx = self.model.get_action(state, epsilon=epsilon)
-        else:
-            # Inference mode: pure exploitation (epsilon=0)
-            action_idx = self.model.get_action(state, epsilon=0.0)
-        
-        # Map action to server
+        action_idx, _, _ = self.model.get_action(state, deterministic=not is_training)
         target = self._map_action_to_server(action_idx, current_server, neighbors)
         
         return action_idx, target
@@ -395,6 +397,7 @@ class FDRLInference:
             return -1.0
 
         reward = -(phi_1 * T_total + phi_2 * E_total)
+        logger.info(f"action={action_idx if target_server else 0} T_total={T_total:.4f} E_total={E_total:.4f} "f"T_transmission={T_transmission:.4f} E_net={E_net:.4f}")
         return reward / 1000.0
     
     def _estimate_transmission_time(self, task, current_server, target_server):

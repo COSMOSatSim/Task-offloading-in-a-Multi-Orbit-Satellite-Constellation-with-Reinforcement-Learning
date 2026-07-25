@@ -4,15 +4,26 @@ Implements LEO trainers, MEO aggregators, and GEO aggregators.
 """
 
 import os
+import logging
 import pickle
+import csv
 from collections import defaultdict
 
 import numpy as np
 import torch
 from torch import nn, optim
 
-from .dqn_model import DQNModel
+from .actor_critic_model import ActorCriticModel
 from .replay_buffer import ReplayBuffer
+
+os.makedirs("logs", exist_ok=True)
+logging.basicConfig(
+    filename="logs/fdrl_training.log",
+    filemode="w",
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s"
+)
+logger = logging.getLogger("FDRL")
 
 # Global functions for FDRL data collection
 
@@ -77,9 +88,7 @@ class LEOTrainer:
         self.config = config
         
         # Initialize model
-        self.model = DQNModel(**model_config)
-        self.target_model = DQNModel(**model_config)
-        self.target_model.load_state_dict(self.model.state_dict())
+        self.model = ActorCriticModel(**model_config)
         
         # Training setup
         self.optimizer = optim.Adam(
@@ -96,10 +105,6 @@ class LEOTrainer:
         # Training parameters
         self.batch_size = config.get("batch_size", 64)
         self.gamma = config.get("gamma", 0.99)  # Discount factor
-        self.epsilon = config.get("epsilon_start", 1.0)  # Initial exploration
-        self.epsilon_min = config.get("epsilon_min", 0.01)
-        self.epsilon_decay = config.get("epsilon_decay", 0.995)
-        self.target_update_freq = config.get("target_update_freq", 10)
         
         # Statistics
         self.total_experiences = 0
@@ -109,59 +114,44 @@ class LEOTrainer:
         """Add experience to replay buffer."""
         self.replay_buffer.push(state, action, reward, next_state, done)
         self.total_experiences += 1
-        
-        # Decay epsilon
-        if self.epsilon > self.epsilon_min:
-            self.epsilon *= self.epsilon_decay
     
     def train_step(self):
-        """
-        Perform one training step on a batch from replay buffer.
-        
-        Returns:
-            loss: Training loss for this step
-        """
         if len(self.replay_buffer) < self.batch_size:
-            return 0.0
-        
-        # Sample batch
+            return 0.0, []
+
         batch = self.replay_buffer.sample(self.batch_size)
         states, actions, rewards, next_states, dones = zip(*batch)
-        
-        # Convert to tensors
-        states_tensor = torch.FloatTensor(np.array(states))
-        actions_tensor = torch.LongTensor(np.array(actions))
-        rewards_tensor = torch.FloatTensor(np.array(rewards))
-        next_states_tensor = torch.FloatTensor(np.array(next_states))
-        dones_tensor = torch.FloatTensor(np.array(dones))
-        
-        # Current Q-values
-        current_q = self.model(states_tensor).gather(1, actions_tensor.unsqueeze(1))
-        
-        # Next Q-values (from target model)
-        with torch.no_grad():
-            next_q = self.target_model(next_states_tensor).max(1)[0]
-            target_q = rewards_tensor + self.gamma * next_q * (1 - dones_tensor)
-        
-        # Compute loss
-        loss = self.loss_fn(current_q.squeeze(), target_q)
-        
-        # Optimize
+
+        states_t = torch.FloatTensor(np.array(states))
+        actions_t = torch.LongTensor(np.array(actions))
+        rewards_t = torch.FloatTensor(np.array(rewards))
+        next_states_t = torch.FloatTensor(np.array(next_states))
+        dones_t = torch.FloatTensor(np.array(dones))
+
+        logits, values = self.model(states_t)
+        _, next_values = self.model(next_states_t)
+        values = values.squeeze(1)
+        next_values = next_values.squeeze(1)
+
+        advantages = rewards_t + self.gamma * next_values * (1 - dones_t) - values
+        advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-4)
+
+        probs = torch.softmax(logits, dim=-1)
+        dist = torch.distributions.Categorical(probs)
+        log_probs = dist.log_prob(actions_t)
+        entropy = dist.entropy().mean()
+
+        actor_loss = -(log_probs * advantages.detach()).mean()
+        critic_loss = advantages.pow(2).mean()
+        loss = actor_loss + 0.25 * critic_loss - 0.2 * entropy
+
         self.optimizer.zero_grad()
         loss.backward()
-
-        # --- FIX: Clip gradients to prevent NaN weight explosion ---
         torch.nn.utils.clip_grad_norm_(self.model.parameters(), max_norm=1.0)
-
         self.optimizer.step()
-        
         self.training_steps += 1
-        
-        # Update target model periodically
-        if self.training_steps % self.target_update_freq == 0:
-            self.target_model.load_state_dict(self.model.state_dict())
-        
-        return loss.item()
+
+        return loss.item(), actions.tolist() if hasattr(actions, "tolist") else list(actions)
     
     def get_model_weights(self):
         """Get current model weights."""
@@ -170,13 +160,11 @@ class LEOTrainer:
     def set_model_weights(self, weights):
         """Set model weights (from aggregation)."""
         self.model.load_state_dict(weights)
-        self.target_model.load_state_dict(weights)
     
-    def get_action(self, state, epsilon=None):
-        """Get action using model's epsilon-greedy policy."""
-        if epsilon is None:
-            epsilon = self.epsilon
-        return self.model.get_action(state, epsilon=epsilon)
+    def get_action(self, state, deterministic=False):
+        """Get action using the actor-critic's policy (stochastic during training, greedy at inference)."""
+        action_idx, log_prob, value = self.model.get_action(state, deterministic=deterministic)
+        return action_idx
     
     def train(self, num_steps):
         """Train for a specified number of steps."""
@@ -208,7 +196,7 @@ class MEOAggregator:
         self.model_config = model_config
         
         # Reference model
-        self.model = DQNModel(**model_config)
+        self.model = ActorCriticModel(**model_config)
         
         # Client LEOs
         self.leo_clients = {}  # {leo_name: LEOTrainer}
@@ -300,7 +288,7 @@ class GEOAggregator:
         self.model_config = model_config
         
         # Global model
-        self.global_model = DQNModel(**model_config)
+        self.global_model = ActorCriticModel(**model_config)
         
         # Client MEOs
         self.meo_clients = {}  # {meo_name: MEOAggregator}
@@ -424,7 +412,7 @@ class FDRLOrchestrator:
             geo_name = geo_list[geo_idx]
             self.geo_aggregators[geo_name].add_meo_client(self.meo_aggregators[meo_name])
     
-    def run_training_round(self):
+    def run_training_round(self, round_num=None):
         """
         Execute one complete round of hierarchical FDRL training.
         
@@ -436,7 +424,9 @@ class FDRLOrchestrator:
         5. GEO global aggregation
         6. GEO -> all satellites distribution
         """
+        from collections import Counter
         round_losses = []
+        action_counts = Counter()
 
         # Step 1: LEO local training
         for leo_name, trainer in self.leo_trainers.items():
@@ -444,9 +434,10 @@ class FDRLOrchestrator:
             num_steps = self.fl_config.get("local_training_steps", 100)
             for _ in range(num_steps):
                 if len(trainer.replay_buffer) >= trainer.batch_size:
-                    loss = trainer.train_step()
+                    loss, batch_actions = trainer.train_step()
                     round_losses.append(loss)
-        
+                    action_counts.update(batch_actions)
+                    
         # Step 2 & 3: LEO -> MEO upload and aggregate
         for meo_name, meo in self.meo_aggregators.items():
             aggregated_weights = meo.aggregate(method=self.fl_config.get("aggregation_type", "fedavg"))
@@ -461,21 +452,40 @@ class FDRLOrchestrator:
         # Each GEO distributes to its MEOs, which distribute to LEOs
         for geo in self.geo_aggregators.values():
             geo.distribute_global()
-            
-        # --- Calculate and return average loss ---
+
         avg_loss = sum(round_losses) / len(round_losses) if round_losses else float("inf")
+
+        total_actions = sum(action_counts.values())
+        if total_actions > 0:
+            distribution_str = ", ".join(
+                f"action_{action}: {count} ({count / total_actions:.1%})"
+                for action, count in sorted(action_counts.items())
+            )
+        else:
+            distribution_str = "no actions recorded"
+
+        logger.info(
+            f"Round {round_num if round_num is not None else '?'} | "
+            f"Avg Loss: {avg_loss:.6f} | "
+            f"Actions: {distribution_str}"
+        )
+
         return avg_loss
     
     def run_training(self, num_rounds):
         """Run multiple training rounds with Early Stopping."""
         best_loss = float("inf")
         patience_counter = 0
-        patience_limit = self.config.get("patience_limit", 10)
+        patience_limit = self.config.get("patience_limit", 30)
         best_weights = None
+        loss_history = []
+
+        logger.info(f"Starting training for {num_rounds} rounds (patience_limit={patience_limit})")
 
         for round_num in range(num_rounds):
             print(f"\nTraining round {round_num + 1}/{num_rounds}")
             avg_loss = self.run_training_round()
+            loss_history.append((round_num + 1, avg_loss))
             print(f"  Average Loss: {avg_loss:.6f}")
 
             # Early Stopping Check
@@ -488,19 +498,25 @@ class FDRLOrchestrator:
                     first_geo = next(iter(self.geo_aggregators.values()))
                     best_weights = first_geo.get_model_weights()
                     print(f"  [*] New best model found! Loss: {best_loss:.6f}")
+                    logger.info(f"  [*] New best model found! Loss: {best_loss:.6f}")
             else:
                 patience_counter += 1
                 print(f"  [!] No improvement. Early stopping patience: {patience_counter}/{patience_limit}")
+                logger.info(f"  [!] No improvement. Early stopping patience: {patience_counter}/{patience_limit}")
 
             if patience_counter >= patience_limit:
                 print(f"\nEarly stopping triggered at round {round_num + 1}. Halting training.")
+                logger.info(f"Early stopping triggered at round {round_num + 1}. Halting training.")
                 # Restore the best weights before exiting
                 if best_weights and self.geo_aggregators:
                     first_geo = next(iter(self.geo_aggregators.values()))
                     first_geo.global_model.load_state_dict(best_weights)
                     first_geo.distribute_global()
                     print("  Restored best model weights.")
+                    logger.info("  Restored best model weights.")
                 break
+        
+        logger.info("Training complete.")
     
     def save_global_model(self, path):
         """Save global model (pick first GEO)."""

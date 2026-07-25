@@ -729,7 +729,7 @@ def SearchNode_Heuristic_v1(
         epsilon = fl_config.get("epsilon_start", 0.5) if is_training else 0.0
         
         # Uncomment this line to use the actual model's prediction
-        action_idx = fdrl_engine.model.get_action(state, epsilon=epsilon)
+        action_idx, _, _ = fdrl_engine.model.get_action(state, deterministic=False)
         # action_idx = 0  # DUMMY TEST: 0 forces local execution (Self)
 
         # Mappa l'azione FDRL a un server target usando i vicini
