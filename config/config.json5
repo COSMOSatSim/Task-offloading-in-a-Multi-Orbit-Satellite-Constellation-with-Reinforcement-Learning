@@ -135,17 +135,16 @@
     hidden_size: 256,                // Hidden layer size
     output_size: 4,                  // Number of actions (SELF, LEO, MEO, GEO)
     
-    // DQN hyperparameters
+    //Hyperparameters
     learning_rate: 0.0001,
     gamma: 0.99,                     // Discount factor
     batch_size: 64,
     replay_buffer_capacity: 10000,
     
     // Training parameters
-    target_update_freq: 30,         // Steps between target model updates
     local_training_steps: 50,      // Training steps per LEO per round
     num_training_rounds: 300,        // Total federated rounds
-    patience_limit: 30,              // Early stopping patience (rounds without improvement)
+    patience_limit: 75,              // Early stopping patience (rounds without improvement)
     
     // Hierarchy structure
     leo_per_meo: 4,                 // Number of LEO satellites per MEO cluster
@@ -170,8 +169,8 @@
     training_seed_range: [10, 110],
     
     // 10 seeds to prove the model's performance is statistically stable
-    // evaluation_seeds: [600, 700, 800, 900, 1000],
-    evaluation_seeds: [600, 700],
+    evaluation_seeds: [600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500],
+    //evaluation_seeds: [600, 700],
     
     // Data collection
     data_dir: "data/fdrl_experiences",

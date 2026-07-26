@@ -47,16 +47,11 @@ def run_evaluation_simulation(routing_algo, seed):
         "ROUND_ROBIN": (routing_algo == "ROUND_ROBIN")
     }
     
-    # Enable FDRL for FDRL evaluation
-    if routing_algo == "FDRL":
-        config["federated_learning"] = {
-            "enabled": True,
-            "training_mode": False  # Pure exploitation
-        }
-    else:
-        config["federated_learning"] = {
-            "enabled": False
-        }
+    # Enable FDRL for FDRL evaluation without wiping model_path and architecture parameters
+    if "federated_learning" not in config:
+        config["federated_learning"] = {}
+    config["federated_learning"]["enabled"] = (routing_algo == "FDRL")
+    config["federated_learning"]["training_mode"] = False
     
     # Update globals
     globals.config = config
@@ -71,7 +66,8 @@ def run_evaluation_simulation(routing_algo, seed):
         "algorithm": routing_algo,
         "task_completion_rate": 0.0,
         "avg_latency": 0.0,
-        "avg_energy": 0.0,
+        "p95_latency": 0.0,
+        "avg_energy_per_success": 0.0,
         "total_tasks": 0
     }
     
@@ -90,12 +86,13 @@ def run_evaluation_simulation(routing_algo, seed):
 def extract_metrics(metrics):
     """Extract metrics from simulation globals."""
     from src.core import globals
+    import numpy as np
     
-    # Example: Count completed tasks
     total_tasks = 0
     completed_tasks = 0
     total_latency = 0.0
     total_energy = 0.0
+    latencies = []
     
     for server in globals.edge_servers:
         if server:
@@ -103,18 +100,17 @@ def extract_metrics(metrics):
             completed_tasks += len(server.completed_tasks)
             
             for task_data in server.completed_tasks:
-                # Extract latency and energy from task data
-                # This depends on your task completion recording format
-                if len(task_data) >= 20:  # Make sure we have enough elements
-                    # Assuming: [id, type, arr_sys, arr_q, start_t, end_t, ex_t, service_t, time_q, sel_srv, hops, qlen, transfer_t, image_size, DeadLine, exec_set, eps_cpu, eps_net, eps_tot, ...]
-                    latency = task_data[6] if len(task_data) > 6 else 0  # execution time
-                    energy = task_data[18] if len(task_data) > 18 else 0  # total energy
+                if len(task_data) >= 20: 
+                    latency = task_data[6] if len(task_data) > 6 else 0  
+                    energy = task_data[18] if len(task_data) > 18 else 0  
                     total_latency += latency
                     total_energy += energy
+                    latencies.append(latency)
     
     metrics["task_completion_rate"] = completed_tasks / total_tasks if total_tasks > 0 else 0
     metrics["avg_latency"] = total_latency / completed_tasks if completed_tasks > 0 else 0
-    metrics["avg_energy"] = total_energy / completed_tasks if completed_tasks > 0 else 0
+    metrics["p95_latency"] = float(np.percentile(latencies, 95)) if latencies else 0.0
+    metrics["avg_energy_per_success"] = total_energy / completed_tasks if completed_tasks > 0 else 0
     metrics["total_tasks"] = total_tasks
     
     return metrics
@@ -139,10 +135,11 @@ def run_single_evaluation(algo, seed):
 
     # 2. Intercept the configuration load
     def mock_load_configuration(env, data_configurations, OGMs_tables):
-        edge_servers, gap = original_load(env, data_configurations, OGMs_tables)
-        
-        # Apply overrides safely without wiping out 'model_path' and other settings
+        # Apply overrides BEFORE calling original_load so FDRLInference gets the correct config
         globals.config["seed"] = seed
+        if "federated_learning" not in globals.config:
+            globals.config["federated_learning"] = {}
+
         if algo == "FDRL":
             globals.config["federated_learning"]["enabled"] = True
             globals.config["federated_learning"]["training_mode"] = False
@@ -153,6 +150,8 @@ def run_single_evaluation(algo, seed):
         elif algo == "ROUND_ROBIN":
             globals.config["federated_learning"]["enabled"] = False
             globals.config["Routing_algorithm"] = {"BATMAN": False, "GREEDY": False, "DSR": False, "ROUND_ROBIN": True}
+
+        edge_servers, gap = original_load(env, data_configurations, OGMs_tables)
             
         # Save parameters used for this run
         params_output = {
@@ -188,7 +187,8 @@ def run_single_evaluation(algo, seed):
         "algorithm": algo,
         "task_completion_rate": 0.0,
         "avg_latency": 0.0,
-        "avg_energy": 0.0,
+        "p95_latency": 0.0,
+        "avg_energy_per_success": 0.0,
         "total_tasks": 0
     })
 
@@ -196,15 +196,16 @@ def main():
     from src.core import globals
     
     fl_config = globals.config.get("federated_learning", {})
-    evaluation_seeds = fl_config.get("evaluation_seeds", [99, 199, 299])
+    evaluation_seeds = fl_config.get("evaluation_seeds",)
     
     # Override seeds if single seed specified
     if args.seed is not None:
         evaluation_seeds = [args.seed]
     
     # Algorithms to compare
-    algorithms = ["FDRL"] if args.fdrl_only else ["ROUND_ROBIN", "FDRL"]
-    
+    #algorithms = ["FDRL"] if args.fdrl_only else ["ROUND_ROBIN", "FDRL"]
+    algorithms = ["FDRL"]
+
     # Run evaluations
     results = []
     for algo in algorithms:
@@ -224,7 +225,7 @@ def main():
     os.makedirs(output_dir, exist_ok=True)
     
     with open(output_file, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["algorithm", "seed", "task_completion_rate", "avg_latency", "avg_energy", "total_tasks"])
+        writer = csv.DictWriter(f, fieldnames=["algorithm", "seed", "task_completion_rate", "avg_latency", "p95_latency", "avg_energy_per_success", "total_tasks"])
         writer.writeheader()
         writer.writerows(results)
     
@@ -237,8 +238,9 @@ def main():
         if algo_results:
             avg_completion = sum(r["task_completion_rate"] for r in algo_results) / len(algo_results)
             avg_latency = sum(r.get("avg_latency", 0) for r in algo_results) / len(algo_results)
-            avg_energy = sum(r.get("avg_energy", 0) for r in algo_results) / len(algo_results)
-            print(f"  {algo}: {avg_completion:.2%} avg completion, {avg_latency:.4f} avg latency, {avg_energy:.4f} avg energy")
+            avg_p95_latency = sum(r.get("p95_latency", 0) for r in algo_results) / len(algo_results)
+            avg_energy = sum(r.get("avg_energy_per_success", 0) for r in algo_results) / len(algo_results)
+            print(f"  {algo}: {avg_completion:.2%} completion, {avg_latency:.4f} avg lat, {avg_p95_latency:.4f} p95 lat, {avg_energy:.4f} energy/success")
         else:
             print(f"  {algo}: No results available")
 

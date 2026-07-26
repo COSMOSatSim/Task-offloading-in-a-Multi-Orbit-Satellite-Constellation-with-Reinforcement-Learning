@@ -50,7 +50,7 @@ class FDRLInference:
         # Model configuration
         model_config = {
             "input_size": self.fl_config.get("input_size", 23),
-            "hidden_size": self.fl_config.get("hidden_size", 64),
+            "hidden_size": self.fl_config.get("hidden_size", 256),
             "num_actions": self.fl_config.get("output_size", 4)
         }
         
@@ -67,13 +67,14 @@ class FDRLInference:
     def _load_model(self):
         """Load model weights from file."""
         try:
-            self.model.load_state_dict(torch.load(self.model_path))
+            resolved_path = os.path.abspath(self.model_path)
+            self.model.load_state_dict(torch.load(resolved_path))
             self.model.eval()
-            print(f"[FDRL] Loaded model from {self.model_path}")
+            print(f"[FDRL] Loaded model from {resolved_path}")
         except FileNotFoundError:
-            print(f"[FDRL] Model file not found: {self.model_path}. Using random initialization.")
+            print(f"[FDRL] Model file not found at: {os.path.abspath(self.model_path)}. Using random initialization.")
         except Exception as e:
-            print(f"[FDRL] Error loading model: {e}. Using random initialization.")
+            print(f"[FDRL] Error loading model from {self.model_path}: {e}. Using random initialization.")
     
     def _build_satellite_info(self):
         """Build lookup structures for satellite types and hierarchies."""
