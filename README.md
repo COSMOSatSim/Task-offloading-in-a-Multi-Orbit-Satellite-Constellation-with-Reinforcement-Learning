@@ -42,6 +42,9 @@ SECMotionModel/
 │   │   ├── inference.py        # FDRL inference engine
 │   │   ├── replay_buffer.py    # Experience replay buffer
 │   │   └── trainer.py          # Hierarchical training modules
+│   ├── baseline_heuristic/     # Simple rule-based baseline for task offloading
+│   │   ├── __init__.py         # Module initialization and exports
+│   │   └── heuristic.py        # Rule-based heuristic implementation
 │   └── utils/
 │       └── utils.py            # Utility functions and helpers
 ├── config/
@@ -109,6 +112,13 @@ SECMotionModel/
 - **`replay_buffer.py`**: Experience replay buffer for storing (state, action, reward, next_state, done) tuples
 - **`trainer.py`**: Hierarchical FDRL training modules implementing LEO trainers, MEO aggregators, and GEO aggregators
 
+### Baseline Heuristic (`src/baseline_heuristic/`)
+- **`heuristic.py`**: Simple rule-based heuristic for task offloading as a baseline for comparison. Implements static rules:
+  - CPU_Intensive tasks → GEO satellites
+  - CPU_and_Data_Intensive tasks → MEO satellites
+  - Data intensive tasks (Generic_Service, Batch) → AP LEO or Client LEO
+  - AP LEOs capped at 10% of overall workload
+
 ### FDRL Scripts (`scripts/`)
 - **`collect_experiences.py`**: Run simulation with FDRL training enabled to collect experiences for model training
 - **`evaluate_fdrl.py`**: Evaluate trained FDRL model against baseline heuristics (ROUND_ROBIN, GREEDY)
@@ -123,6 +133,19 @@ The simulation is highly customizable via JSON5 configuration files:
 - **`config.json5`**: Main simulation parameters such as duration, satellite altitude, routing algorithms, energy models, and user locations.
 - **`img_resolution.json5`**: Parameters for task generation (e.g., computational complexity of processing images/tasks).
 - **`vessel_setting.json5`**: Specific settings for ground users.
+
+### Baseline Configuration
+
+To use the simple round robin instead of FDRL, add to your config:
+```json5
+{
+  "baseline_heuristic": {
+    "enabled": true
+  }
+}
+```
+
+The baseline heuristic is ROUND ROBIN.
 
 ---
 

@@ -329,7 +329,7 @@ class FDRLInference:
             # Fall back to existing heuristic
             return None
     
-    def calculate_reward(self, task, current_server, target_server, env):
+    def calculate_reward(self, task, current_server, target_server, env, action_idx=None):
         """
         Calculate reward for offloading decision.
         
@@ -339,6 +339,7 @@ class FDRLInference:
         - T_total: Predicted total time (processing + transmission)
         - E_total: Predicted total energy (CPU + network)
         - φ₁, φ₂: Weight coefficients from config
+        - action_idx: Optional action index for logging
         """
         phi_1 = self.config.get("weight_energy", 0.7)
         phi_2 = self.config.get("weight_response", 0.3)

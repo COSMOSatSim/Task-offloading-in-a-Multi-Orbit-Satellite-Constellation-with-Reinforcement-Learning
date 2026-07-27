@@ -210,9 +210,9 @@ def analyze_multiple_logs(file_paths, decision_type="UNKNOWN"):
 if __name__ == "__main__":
     import argparse
     
-    parser = argparse.ArgumentParser(description="Analyze decision logs from FDRL or Greedy algorithms.")
-    parser.add_argument("--type", "-t", choices=["fdrl", "greedy", "both"], default="both", 
-                        help="Type of decision log to analyze (default: both)")
+    parser = argparse.ArgumentParser(description="Analyze decision logs from FDRL, Greedy, or Baseline algorithms.")
+    parser.add_argument("--type", "-t", choices=["fdrl", "greedy", "baseline", "all"], default="all", 
+                        help="Type of decision log to analyze (default: all)")
     parser.add_argument("--file", "-f", type=str, default=None,
                         help="Specific file path to analyze (overrides auto-detection)")
     parser.add_argument("--aggregate", "-a", action="store_true",
@@ -225,11 +225,13 @@ if __name__ == "__main__":
             analyze_log(args.file, "FDRL")
         elif "greedy" in args.file.lower():
             analyze_log(args.file, "GREEDY")
+        elif "baseline" in args.file.lower():
+            analyze_log(args.file, "BASELINE")
         else:
             analyze_log(args.file, "UNKNOWN")
     else:
         # Auto-detect files based on type
-        if args.type == "fdrl" or args.type == "both":
+        if args.type == "fdrl" or args.type == "all":
             fdrl_files = glob.glob("results/fdrl_decisions_log_seed*.csv")
             if fdrl_files:
                 if args.aggregate:
@@ -240,7 +242,7 @@ if __name__ == "__main__":
             else:
                 print("No FDRL decision log files found in the 'results/' directory.")
         
-        if args.type == "greedy" or args.type == "both":
+        if args.type == "greedy" or args.type == "all":
             greedy_files = glob.glob("results/greedy_decisions_log_seed*.csv")
             if greedy_files:
                 if args.aggregate:
@@ -251,5 +253,16 @@ if __name__ == "__main__":
             else:
                 print("No Greedy decision log files found in the 'results/' directory.")
         
-        if args.type == "both" and not glob.glob("results/fdrl_decisions_log_seed*.csv") and not glob.glob("results/greedy_decisions_log_seed*.csv"):
+        if args.type == "baseline" or args.type == "all":
+            baseline_files = glob.glob("results/baseline_decisions_log_seed*.csv")
+            if baseline_files:
+                if args.aggregate:
+                    analyze_multiple_logs(baseline_files, "BASELINE")
+                else:
+                    for f in sorted(baseline_files):
+                        analyze_log(f, "BASELINE")
+            else:
+                print("No Baseline decision log files found in the 'results/' directory.")
+        
+        if args.type == "all" and not glob.glob("results/fdrl_decisions_log_seed*.csv") and not glob.glob("results/greedy_decisions_log_seed*.csv") and not glob.glob("results/baseline_decisions_log_seed*.csv"):
             print("No decision log files found in the 'results/' directory.")

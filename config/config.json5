@@ -7,7 +7,7 @@
   adding_time: 30,
   seed: 9973,
   access_point: 5,
-  arrival_time_exponential: 0.1,
+  arrival_time_exponential: 0.125,
   deadline: 2,
   deadline_multiplier_MEO: 2.0,
   deadline_multiplier_GEO: 3.0,
@@ -126,7 +126,7 @@
   // FDRL Configuration
   federated_learning: {
     // Enablement flags
-    enabled: true,                   // Master switch for FDRL
+    enabled: false,                   // Master switch for FDRL
     training_mode: true,            // Enable training data collection
     
     // Model architecture
@@ -183,5 +183,10 @@
     // These override the main seed when in FDRL mode
     fdrl_training_seed: 10,
     fdrl_evaluation_seed: 99
+  },
+  
+  // Baseline Heuristic Configuration ROUND ROIBIN
+  baseline_heuristic: {
+    enabled: true,
   }
 }

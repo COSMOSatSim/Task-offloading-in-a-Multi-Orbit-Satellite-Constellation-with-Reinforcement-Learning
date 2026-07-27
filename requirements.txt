@@ -11,3 +11,4 @@ matplotlib
 pulp
 gurobipy
 highspy
+seaborn

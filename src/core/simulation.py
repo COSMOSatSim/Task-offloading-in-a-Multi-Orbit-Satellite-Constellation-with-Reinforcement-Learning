@@ -695,13 +695,112 @@ def SearchNode_Heuristic_v1(
         bw_Bps_global,
     )
 
+    # Initialize chosen_metric to avoid UnboundLocalError
+    chosen_metric = None
+
     # =======================================================
-    # 4. Selezione (FDRL o Euristica)
+    # 4. Selezione (Baseline Heuristic, FDRL, o Euristica)
     # =======================================================
     fl_config = config.get("federated_learning", {})
+    bl_config = config.get("baseline_heuristic", {})
     
-    if fl_config.get("enabled", False):
-        from src.federated_learning.inference import FDRLInference
+    # Baseline Heuristic takes precedence over FDRL
+    if bl_config.get("enabled", False):
+        # Use baseline heuristic for offloading decision
+        from src.baseline_heuristic import BaselineHeuristic
+        
+        if not hasattr(globals, "bl_engine"):
+            if not hasattr(globals, "edge_servers_dict"):
+                globals.edge_servers_dict = {s.name: s for s in globals.edge_servers if s}
+            globals.bl_engine = BaselineHeuristic(globals.edge_servers_dict, config)
+        bl_engine = globals.bl_engine
+        
+        # Create a task object for the baseline heuristic
+        class DummyTask:
+            pass
+        task_obj = DummyTask()
+        task_obj.task_type = task_type
+        task_obj.weight = image_size
+        task_obj.d_cpu = d_cpu
+        task_obj.d_net = d_net_predicted
+        task_obj.deadline = deadline
+        task_obj.required_ram = required_ram
+        task_obj.required_disk = required_disk
+        
+        # 1. Get target from baseline heuristic
+        neighbors_dict = {n: True for n in neighbors_at_distance_one}
+        baseline_target = bl_engine.predict_offloading_target(task_obj, server_selected, neighbors_dict)
+        
+        # 2. Construct chosen_metric FIRST
+        if baseline_target is not None:
+            target_metric = next((m for m in server_metrics if m["server"] == baseline_target), None)
+            if target_metric is not None:
+                chosen_metric = target_metric
+            else:
+                transfer_time = 0.0
+                if baseline_target != server_selected:
+                    latency_to_server = server_selected.get_latency(baseline_target)
+                    bandwidth_to_server = server_selected.get_bandwidth(baseline_target)
+                    total_data_MB = image_size + Volume_size
+                    total_data_bytes = total_data_MB * (1024**2)
+                    
+                    if bandwidth_to_server is not None and latency_to_server is not None and bandwidth_to_server > 0:
+                        bandwidth_to_server_Bps = bandwidth_to_server * (1024**2)
+                        transfer_time = (total_data_bytes / bandwidth_to_server_Bps) + latency_to_server
+                
+                chosen_metric = {
+                    "server": baseline_target,
+                    "transfer_time": transfer_time,
+                    "expected_completion_time": transfer_time + d_cpu + d_net_predicted
+                }
+        else:
+            chosen_metric = next((m for m in server_metrics if m["server"] == server_selected), None)
+
+        # 3. Validate physical constraints on chosen_metric
+        status = "ACCEPTED"
+        reason = "Local Execution" if (baseline_target is None or baseline_target == server_selected) else "Offloaded"
+        
+        if chosen_metric is None:
+            status = "REJECTED"
+            reason = "Target Unknown/Unreachable"
+        else:
+            sunset = chosen_metric.get("orbitalSunset", float('inf'))
+            expected_time = chosen_metric.get("expected_completion_time", 0)
+            score = chosen_metric.get("selection_score", 0)
+
+            if sunset in (None, 0):
+                status = "REJECTED"
+                reason = "Invalid orbitalSunset"
+            elif expected_time > deadline:
+                status = "REJECTED"
+                reason = "Baseline Target Exceeds Deadline"
+            elif expected_time > sunset:
+                status = "REJECTED"
+                reason = "Baseline Target Exceeds Sunset"
+            elif score == -float("inf"):
+                status = "REJECTED"
+                reason = "Insufficient Energy Budget"
+
+        # 4. Record and Log Decision
+        action_str = bl_engine.get_action_string(server_selected, baseline_target)
+        if status == "ACCEPTED":
+            target_to_record = server_selected if (baseline_target is None or baseline_target == server_selected) else baseline_target
+            bl_engine.record_task_assignment(target_to_record)
+        
+        bl_engine.log_decision(env, task_id, task_type, action_str, baseline_target, status, reason)
+
+        # 5. Handle actual failure exit if rejected
+        if status != "ACCEPTED":
+            server_selected.record_rejected_task(
+                task_id, task_type, arrival_time_system, image_size, reason, d_cpu
+            )
+            return
+    
+    # Only process FDRL if baseline is not enabled
+    if not bl_config.get("enabled", False):
+        
+        if fl_config.get("enabled", False):
+            from src.federated_learning.inference import FDRLInference
         
         # 1. Crea un task fittizio per permettere a FDRL di estrarre le feature
         class DummyTask:
@@ -820,7 +919,7 @@ def SearchNode_Heuristic_v1(
             
             # Calculate intrinsic rewards and push to buffer
             if is_training:
-                reward = fdrl_engine.calculate_reward(task_obj, server_selected, chosen_metric["server"], env)
+                reward = fdrl_engine.calculate_reward(task_obj, server_selected, chosen_metric["server"], env, action_idx)
                 next_state = fdrl_engine._extract_features(task_obj, server_selected)
                 
                 globals.fdrl_experience_buffer.push(state, action_idx, reward, next_state, done=True)

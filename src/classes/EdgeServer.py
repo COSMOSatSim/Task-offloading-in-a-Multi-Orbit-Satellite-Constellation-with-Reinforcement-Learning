@@ -100,6 +100,10 @@ class EdgeServer:
         self.fdrl_inference = None
         self._fdrl_initialized = False
 
+        # Baseline heuristic inference engine (initialized lazily)
+        self.baseline_heuristic = None
+        self._baseline_initialized = False
+
         self.routes = {}  # Dizionario di Percorsi arrivati
         self.packets = []  # Lista di pacchetti da smaltire
         self.packets_seq = 0  # contatore pacchetti spediti
@@ -416,6 +420,59 @@ class EdgeServer:
                     globals.fdrl_leo_experiences[self.name] = []
                 globals.fdrl_leo_experiences[self.name].append((state, action, reward, next_state, done))
 
+    # --------------------------------------------------
+    # Baseline Heuristic Integration Methods
+    # --------------------------------------------------
+
+    def _init_baseline(self):
+        """Lazy initialization of baseline heuristic."""
+        if self._baseline_initialized:
+            return
+        
+        try:
+            from src.core import globals
+            from src.baseline_heuristic import BaselineHeuristic
+            
+            # Build server map if not exists
+            if not hasattr(globals, "edge_servers_dict"):
+                globals.edge_servers_dict = {s.name: s for s in globals.edge_servers if s}
+            
+            self.baseline_heuristic = BaselineHeuristic(
+                server_map=globals.edge_servers_dict,
+                config=globals.config
+            )
+            self._baseline_initialized = True
+            print(f"[EdgeServer {self.name}] Baseline heuristic initialized")
+        except Exception as e:
+            print(f"[EdgeServer {self.name}] Baseline heuristic initialization failed: {e}")
+            self._baseline_initialized = True  # Prevent retry
+
+    def baseline_offloading_decision(self, task):
+        """
+        Make offloading decision using baseline heuristic.
+        
+        Args:
+            task: Task object
+            
+        Returns:
+            target: EdgeServer to offload to, or None (execute locally)
+        """
+        # Lazy initialization
+        if not self._baseline_initialized:
+            self._init_baseline()
+        
+        if self.baseline_heuristic is None:
+            return None
+        
+        neighbors = self.neighbors
+        target = self.baseline_heuristic.predict_offloading_target(
+            task=task,
+            current_server=self,
+            neighbors=neighbors
+        )
+        
+        return target
+
     def __str__(self):
         return f"Satellite :{self.name}\n\telev:{self.elev_angle}\n\tis_AP:{self.is_acc_point}"
 
@@ -648,7 +705,50 @@ class EdgeServer:
                             continue
                     # Controllo che il satellite sia nella Dome
                     elif self.elev_angle >= 40:
-                        if globals.config.get("federated_learning", {}).get("enabled", False) and not task.arrived:
+                        # Check for baseline heuristic first (takes precedence over FDRL)
+                        if globals.config.get("baseline_heuristic", {}).get("enabled", False) and not task.arrived:
+                            # Get target from baseline heuristic
+                            baseline_target = self.baseline_offloading_decision(task)
+                            
+                            # Log the decision for analysis (matching FDRL/GREEDY format)
+                            if self.baseline_heuristic is not None:
+                                action_str = self.baseline_heuristic.get_action_string(self, baseline_target)
+                                
+                                status = "ACCEPTED"
+                                reason = "Local Execution" if (baseline_target is None or baseline_target == self) else "Offloaded"
+                                
+                                # Basic mid-flight physical constraint check
+                                if self.energy <= 0:
+                                    status = "REJECTED"
+                                    reason = "Insufficient Routing Energy"
+                                elif self.elev_angle < 40:
+                                    status = "REJECTED"
+                                    reason = "Invalid orbitalSunset"
+                                
+                                if status == "ACCEPTED":
+                                    if baseline_target is None or baseline_target == self:
+                                        self.baseline_heuristic.record_task_assignment(self)
+                                    else:
+                                        self.baseline_heuristic.record_task_assignment(baseline_target)
+                                
+                                log_target = self if (baseline_target is None or baseline_target == self) else baseline_target
+                                self.baseline_heuristic.log_decision(
+                                    self.env, task.id, task.task_type, action_str,
+                                    log_target, status, reason
+                                )
+                            
+                            # Execute the decision
+                            if baseline_target is not None and baseline_target != self:
+                                if GREEDY:
+                                    task.dest_node = baseline_target.name
+                                    yield from self.greedy_approach(env, task)
+                                    continue
+                                # For non-GREEDY routing, fall through to other algorithms
+                            else:
+                                # Execute locally (baseline_target is None or self)
+                                yield from self.deliver_to_Observer(env, "MONODIRECTIONAL", task)
+                                continue
+                        elif globals.config.get("federated_learning", {}).get("enabled", False) and not task.arrived:
                             # Get both action and target from FDRL
                             action_idx, fdrl_target = self.fdrl_offloading_decision(task)
 
