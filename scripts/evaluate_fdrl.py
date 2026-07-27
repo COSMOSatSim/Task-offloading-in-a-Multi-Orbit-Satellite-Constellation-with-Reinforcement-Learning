@@ -90,32 +90,57 @@ def run_evaluation_simulation(routing_algo, seed):
 def extract_metrics(metrics):
     """Extract metrics from simulation globals."""
     from src.core import globals
+    import numpy as np
     
-    # Example: Count completed tasks
     total_tasks = 0
     completed_tasks = 0
     total_latency = 0.0
     total_energy = 0.0
+    latencies = []
+    detailed_tasks = []
     
     for server in globals.edge_servers:
         if server:
             total_tasks += len(server.completed_tasks) + len(server.rejected_tasks)
             completed_tasks += len(server.completed_tasks)
             
+            # Log successful tasks
             for task_data in server.completed_tasks:
-                # Extract latency and energy from task data
-                # This depends on your task completion recording format
-                if len(task_data) >= 20:  # Make sure we have enough elements
-                    # Assuming: [id, type, arr_sys, arr_q, start_t, end_t, ex_t, service_t, time_q, sel_srv, hops, qlen, transfer_t, image_size, DeadLine, exec_set, eps_cpu, eps_net, eps_tot, ...]
-                    latency = task_data[6] if len(task_data) > 6 else 0  # execution time
-                    energy = task_data[18] if len(task_data) > 18 else 0  # total energy
+                if len(task_data) >= 20:  
+                    task_id = task_data[0]
+                    task_time = task_data[2]  # arrival_time_system
+                    latency = task_data[6] if len(task_data) > 6 else 0  
+                    energy = task_data[18] if len(task_data) > 18 else 0  
                     total_latency += latency
                     total_energy += energy
+                    latencies.append(latency)
+                    detailed_tasks.append({
+                        "task_id": task_id,
+                        "time": task_time,
+                        "success": 1,
+                        "latency": latency,
+                        "energy": energy
+                    })
+            
+            # Log failed tasks
+            for task_data in server.rejected_tasks:
+                if len(task_data) >= 6:
+                    task_id = task_data[0]
+                    task_time = task_data[2]  # arrival_time_system
+                    detailed_tasks.append({
+                        "task_id": task_id,
+                        "time": task_time,
+                        "success": 0,
+                        "latency": 0.0,
+                        "energy": 0.0
+                    })
     
     metrics["task_completion_rate"] = completed_tasks / total_tasks if total_tasks > 0 else 0
     metrics["avg_latency"] = total_latency / completed_tasks if completed_tasks > 0 else 0
+    metrics["p95_latency"] = float(np.percentile(latencies, 95)) if latencies else 0.0
     metrics["avg_energy"] = total_energy / completed_tasks if completed_tasks > 0 else 0
     metrics["total_tasks"] = total_tasks
+    metrics["detailed_tasks"] = detailed_tasks
     
     return metrics
 
@@ -188,8 +213,10 @@ def run_single_evaluation(algo, seed):
         "algorithm": algo,
         "task_completion_rate": 0.0,
         "avg_latency": 0.0,
+        "p95_latency": 0.0,
         "avg_energy": 0.0,
-        "total_tasks": 0
+        "total_tasks": 0,
+        "detailed_tasks": []
     })
 
 def main():
@@ -221,14 +248,32 @@ def main():
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     output_dir = "results"
     output_file = f"{output_dir}/fdrl_evaluation_{timestamp}.csv"
+    detailed_file = f"{output_dir}/fdrl_detailed_{timestamp}.csv"
     os.makedirs(output_dir, exist_ok=True)
     
+    detailed_results = []
+    for r in results:
+        algo = r["algorithm"]
+        seed = r["seed"]
+        # Pop detailed_tasks so it doesn't break the summary CSV writer
+        for dt in r.pop("detailed_tasks", []):
+            dt["algorithm"] = algo
+            dt["seed"] = seed
+            detailed_results.append(dt)
+    
     with open(output_file, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["algorithm", "seed", "task_completion_rate", "avg_latency", "avg_energy", "total_tasks"])
+        writer = csv.DictWriter(f, fieldnames=["algorithm", "seed", "task_completion_rate", "avg_latency", "p95_latency", "avg_energy", "total_tasks"])
         writer.writeheader()
         writer.writerows(results)
+        
+    if detailed_results:
+        with open(detailed_file, "w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=["algorithm", "seed", "task_id", "time", "success", "latency", "energy"])
+            writer.writeheader()
+            writer.writerows(detailed_results)
     
     print(f"\n[EVAL] Results saved to {output_file}")
+    print(f"[EVAL] Detailed task metrics saved to {detailed_file}")
     
     # Print summary
     print("\n[EVAL] Summary:")
@@ -237,8 +282,9 @@ def main():
         if algo_results:
             avg_completion = sum(r["task_completion_rate"] for r in algo_results) / len(algo_results)
             avg_latency = sum(r.get("avg_latency", 0) for r in algo_results) / len(algo_results)
+            avg_p95_latency = sum(r.get("p95_latency", 0) for r in algo_results) / len(algo_results)
             avg_energy = sum(r.get("avg_energy", 0) for r in algo_results) / len(algo_results)
-            print(f"  {algo}: {avg_completion:.2%} avg completion, {avg_latency:.4f} avg latency, {avg_energy:.4f} avg energy")
+            print(f"  {algo}: {avg_completion:.2%} avg completion, {avg_latency:.4f} avg latency, {avg_p95_latency:.4f} p95 lat, {avg_energy:.4f} avg energy")
         else:
             print(f"  {algo}: No results available")
 

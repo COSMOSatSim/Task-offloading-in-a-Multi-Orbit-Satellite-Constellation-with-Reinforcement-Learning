@@ -1,6 +1,6 @@
 import pickle
 import numpy as np
-from collections import Counter
+from collections import Counter, defaultdict
 import sys
 import os
 
@@ -71,6 +71,18 @@ def inspect_pkl(file_path):
             print(f"  - First sample: {sample_state}")
             break
     print(f"{'='*50}")
+
+    action_names = {0: "AP_LEO (Local)", 1: "CLIENT_LEO", 2: "FOG_MEO", 3: "CLOUD_GEO"}
+    rewards_by_action = defaultdict(list)
+
+    for leo_id, experiences in data.items():
+        for (state, action, reward, next_state, done) in experiences:
+            rewards_by_action[action].append(reward)
+
+    for a, name in action_names.items():
+        r = np.array(rewards_by_action[a])
+        print(f"{name:16s} n={len(r):6d}  mean={r.mean():8.4f}  median={np.median(r):8.4f}  "
+            f"std={r.std():8.4f}  min={r.min():8.4f}  max={r.max():8.4f}")
 
 if __name__ == "__main__":
     # Target the default experience file path

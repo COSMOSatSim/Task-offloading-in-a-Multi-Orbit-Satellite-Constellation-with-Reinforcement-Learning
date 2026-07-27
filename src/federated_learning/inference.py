@@ -329,23 +329,18 @@ class FDRLInference:
         """
         Calculate reward for offloading decision.
         
-        Reward = -(φ₁ × T_total + φ₂ × E_total)
-        
-        Where:
-        - T_total: Predicted total time (processing + transmission)
-        - E_total: Predicted total energy (CPU + network)
-        - φ₁, φ₂: Weight coefficients from config
+        Reward = -(phi_1 * T_total + phi_2 * E_total)
         """
         phi_1 = self.config.get("weight_energy", 0.7)
         phi_2 = self.config.get("weight_response", 0.3)
         
-        # Get queueing delays
+        # 1. Calculate Times
         if target_server is None:
             # Local execution
             W_cpu = current_server.W_cpu()
             W_net = current_server.W_net()
             T_processing = task.d_cpu
-            T_transmission = 0
+            T_transmission = 0.0
             T_queue = W_cpu + W_net
         else:
             # Remote execution
@@ -355,46 +350,35 @@ class FDRLInference:
             T_transmission = self._estimate_transmission_time(task, current_server, target_server)
             T_queue = W_cpu_remote + W_net_remote
         
+        # CORRECT: T_total now accurately reflects the queue waiting time
         T_total = T_processing + T_transmission + T_queue
-
-        # Add penalty if local queue is full and we chose local
-        if target_server is None:
-            if len(current_server.cpu_dev.queue) >= current_server._cpu_capacity:
-                return -1.0  # Force offloading when queue is full
-
-        # Calculate predicted time
-        if target_server is None:
-            # Local execution
-            T_processing = task.d_cpu  # CPU time
-            T_transmission = 0  # No transmission
-        else:
-            # Remote execution
-            T_processing = task.d_cpu
-            # Estimate transmission time based on latency and bandwidth
-            T_transmission = self._estimate_transmission_time(task, current_server, target_server)
         
-        T_total = T_processing + T_transmission
-        
-        # Energy calculation
+        # 2. Calculate Energies
         if target_server is None:
             E_cpu = current_server.compute_execution_energy(task.d_cpu, current_server.C_sen)
-            E_net = 0
+            E_net = 0.0
         else:
             E_cpu = target_server.compute_execution_energy(task.d_cpu, target_server.C_sen)
             E_net = self._estimate_routing_energy(task.weight, current_server, target_server)
         
         E_total = E_cpu + E_net
         
-        # Add penalty if local queue is full and we chose local
-        if target_server is None and action_idx == 0:
-            if len(current_server.cpu_dev.queue) >= current_server._cpu_capacity:
-                return -1.0  # Force offloading when queue is full
-        
-        # Add penalty for exceeding the deadline
+        # 3. Penalties (Applied BEFORE normal reward division)
+        # Note: Fixed the undefined action_idx error from the previous code
+        if target_server is None:
+            # Force offloading when local queue is effectively full
+            if len(current_server.cpu_dev.queue) >= getattr(current_server, "_cpu_capacity", float('inf')):
+                return -10.0  
+                
+        # Add penalty for exceeding the deadline. 
+        # T_total now includes T_queue, so this will trigger properly for congested local nodes!
         if T_total > task.deadline:
-            return -1.0
+            return -10.0
 
+        # 4. Standard Reward Calculation
         reward = -(phi_1 * T_total + phi_2 * E_total)
+        
+        # Scale down standard rewards so penalties (-10.0) hit significantly harder
         return reward / 1000.0
     
     def _estimate_transmission_time(self, task, current_server, target_server):

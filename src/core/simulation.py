@@ -798,7 +798,7 @@ def SearchNode_Heuristic_v1(
             
             # Penalize the model during training for illegal moves
             if is_training:
-                reward = -10000.0  # Softened penalty to prevent extreme instability
+                reward = -10.0  # Softened penalty to prevent extreme instability
                 next_state = fdrl_engine._extract_features(task_obj, server_selected)
                 globals.fdrl_experience_buffer.push(state, action_idx, reward, next_state, done=True)
                 

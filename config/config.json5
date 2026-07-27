@@ -132,7 +132,7 @@
     // Model architecture
     model_path: "models/dqn_global.pth",
     input_size: 23,                  // Number of state features
-    hidden_size: 128,                // Hidden layer size
+    hidden_size: 256,                // Hidden layer size
     output_size: 4,                  // Number of actions (SELF, LEO, MEO, GEO)
     
     // DQN hyperparameters
@@ -172,12 +172,12 @@
     // Training seed range - seeds will be generated from start to end (inclusive)
     // 100 seeds will generate ~11,200 experiences, giving each LEO ~280 experiences.
     // 500 seeds will generate ~56,000 experiences, giving each LEO ~1,400 experiences.
-    //training_seed_range: [10, 510],
-    training_seed_range: [10, 11],
+    training_seed_range: [10, 110],
+    //training_seed_range: [10, 11],
     
     // 10 seeds to prove the model's performance is statistically stable
-    // evaluation_seeds: [600, 700, 800, 900, 1000],
-    evaluation_seeds: [600, 700],
+    evaluation_seeds: [600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500],
+    //evaluation_seeds: [600, 700],
     
     // Data collection
     data_dir: "data/fdrl_experiences",

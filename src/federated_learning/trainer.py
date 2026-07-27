@@ -470,7 +470,7 @@ class FDRLOrchestrator:
         """Run multiple training rounds with Early Stopping."""
         best_loss = float("inf")
         patience_counter = 0
-        patience_limit = self.config.get("patience_limit", 10)
+        patience_limit = self.fl_config.get("patience_limit")
         best_weights = None
 
         for round_num in range(num_rounds):

@@ -1,7 +1,7 @@
 import csv
 import glob
 import os
-from collections import Counter
+from collections import Counter, defaultdict
 
 
 def analyze_log(file_path, decision_type="UNKNOWN"):
@@ -16,6 +16,8 @@ def analyze_log(file_path, decision_type="UNKNOWN"):
     accepted_tasks = 0
     action_counts = Counter()
     failure_reasons = Counter()
+    service_action_counts = defaultdict(Counter)
+    service_task_counts = Counter()
 
     try:
         with open(file_path, newline="") as f:
@@ -26,6 +28,17 @@ def analyze_log(file_path, decision_type="UNKNOWN"):
                 # Track actions (AP_LEO, CLIENT_LEO, MEO, GEO)
                 action = row.get("Action", "Unknown")
                 action_counts[action] += 1
+
+                # Track action by service type
+                service_type = (
+                    row.get("TaskType") 
+                    or row.get("Task_Type") 
+                    or row.get("ServiceType") 
+                    or row.get("Service_Type") 
+                    or row.get("Type", "Unknown")
+                )
+                service_action_counts[service_type][action] += 1
+                service_task_counts[service_type] += 1
                 
                 # Track success/failure
                 status = row.get("Status", "")
@@ -61,6 +74,14 @@ def analyze_log(file_path, decision_type="UNKNOWN"):
         print(f"  - {action:<18}: {count:<5} ({percentage:.1f}%)")
     print("-" * 50)
 
+    print("ACTION BREAKDOWN BY SERVICE TYPE:")
+    for stype, total_stype_tasks in service_task_counts.items():
+        print(f"  [{stype}] (Total: {total_stype_tasks})")
+        for action, count in service_action_counts[stype].most_common():
+            pct = (count / total_stype_tasks) * 100
+            print(f"    - {action:<16}: {count:<5} ({pct:.1f}%)")
+    print("-" * 50)
+
     print("FAILURE ANALYSIS (Why were tasks rejected?):")
     if not failure_reasons:
         print("  - No failures recorded. Perfect completion!")
@@ -83,6 +104,8 @@ def analyze_multiple_logs(file_paths, decision_type="UNKNOWN"):
     accepted_tasks = 0
     action_counts = Counter()
     failure_reasons = Counter()
+    service_action_counts = defaultdict(Counter)
+    service_task_counts = Counter()
     file_reports = []
     
     for file_path in sorted(file_paths):
@@ -101,6 +124,16 @@ def analyze_multiple_logs(file_paths, decision_type="UNKNOWN"):
                     action = row.get("Action", "Unknown")
                     file_actions[action] += 1
                     action_counts[action] += 1
+
+                    service_type = (
+                        row.get("TaskType") 
+                        or row.get("Task_Type") 
+                        or row.get("ServiceType") 
+                        or row.get("Service_Type") 
+                        or row.get("Type", "Unknown")
+                    )
+                    service_action_counts[service_type][action] += 1
+                    service_task_counts[service_type] += 1
                     
                     status = row.get("Status", "")
                     if status == "ACCEPTED":
@@ -146,6 +179,14 @@ def analyze_multiple_logs(file_paths, decision_type="UNKNOWN"):
         print(f"  - {action:<18}: {count:<8} ({percentage:.1f}%)")
     print("-" * 70)
     
+    print("ACTION BREAKDOWN BY SERVICE TYPE:")
+    for stype, total_stype_tasks in service_task_counts.items():
+        print(f"  [{stype}] (Total: {total_stype_tasks})")
+        for action, count in service_action_counts[stype].most_common():
+            pct = (count / total_stype_tasks) * 100
+            print(f"    - {action:<16}: {count:<8} ({pct:.1f}%)")
+    print("-" * 70)
+
     print("FAILURE ANALYSIS (Why were tasks rejected?):")
     if not failure_reasons:
         print("  - No failures recorded. Perfect completion!")
@@ -169,9 +210,9 @@ def analyze_multiple_logs(file_paths, decision_type="UNKNOWN"):
 if __name__ == "__main__":
     import argparse
     
-    parser = argparse.ArgumentParser(description="Analyze decision logs from FDRL or Greedy algorithms.")
-    parser.add_argument("--type", "-t", choices=["fdrl", "greedy", "both"], default="both", 
-                        help="Type of decision log to analyze (default: both)")
+    parser = argparse.ArgumentParser(description="Analyze decision logs from FDRL, Greedy algorithms.")
+    parser.add_argument("--type", "-t", choices=["fdrl", "greedy", "all"], default="all", 
+                        help="Type of decision log to analyze (default: all)")
     parser.add_argument("--file", "-f", type=str, default=None,
                         help="Specific file path to analyze (overrides auto-detection)")
     parser.add_argument("--aggregate", "-a", action="store_true",
@@ -188,7 +229,7 @@ if __name__ == "__main__":
             analyze_log(args.file, "UNKNOWN")
     else:
         # Auto-detect files based on type
-        if args.type == "fdrl" or args.type == "both":
+        if args.type == "fdrl":
             fdrl_files = glob.glob("results/fdrl_decisions_log_seed*.csv")
             if fdrl_files:
                 if args.aggregate:
@@ -199,7 +240,7 @@ if __name__ == "__main__":
             else:
                 print("No FDRL decision log files found in the 'results/' directory.")
         
-        if args.type == "greedy" or args.type == "both":
+        if args.type == "greedy":
             greedy_files = glob.glob("results/greedy_decisions_log_seed*.csv")
             if greedy_files:
                 if args.aggregate:
@@ -209,6 +250,6 @@ if __name__ == "__main__":
                         analyze_log(f, "GREEDY")
             else:
                 print("No Greedy decision log files found in the 'results/' directory.")
-        
-        if args.type == "both" and not glob.glob("results/fdrl_decisions_log_seed*.csv") and not glob.glob("results/greedy_decisions_log_seed*.csv"):
+
+        if args.type == "all" and not glob.glob("results/fdrl_decisions_log_seed*.csv") and not glob.glob("results/greedy_decisions_log_seed*.csv") and not glob.glob("results/baseline_decisions_log_seed*.csv"):
             print("No decision log files found in the 'results/' directory.")
