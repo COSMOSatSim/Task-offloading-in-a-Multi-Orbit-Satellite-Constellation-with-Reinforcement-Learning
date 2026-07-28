@@ -40,7 +40,7 @@ def parse_text_report(filepath):
 def generate_stacked_bar_charts():
     rates = [2, 4, 6, 8, 10]
     models = [
-        ("round_robin", "Round Robin Baseline"),
+        # ("round_robin", "Round Robin Baseline"),
         ("dqn_256", "DQN 256")
     ]
     
@@ -92,7 +92,7 @@ def generate_stacked_bar_charts():
     # Consistent color mapping for all subplots
     color_map = {
         'AP_LEO (Local)': '#2ca02c',  # Green
-        'AP_LEO': '#98df8a',          # Light Green (for Baseline variations)
+        # 'AP_LEO': '#98df8a',          # Light Green (for Baseline variations)
         'CLIENT_LEO': '#1f77b4',      # Blue
         'FOG_MEO': '#ff7f0e',         # Orange
         'CLOUD_GEO': '#9467bd'        # Purple
@@ -163,7 +163,7 @@ def generate_stacked_bar_charts():
         handles, 
         color_map.keys(), 
         loc='upper center', 
-        bbox_to_anchor=(0.5, 1.10), 
+        bbox_to_anchor=(0.5, 1.15), 
         ncol=len(color_map), 
         title="Target Orbit",
         fontsize='large',
@@ -174,7 +174,78 @@ def generate_stacked_bar_charts():
     plt.savefig('plots/plot_orbit_breakdown_stacked.png', bbox_inches='tight', dpi=300)
     plt.close()
     
-    print("Successfully generated stacked bar charts at plots/plot_orbit_breakdown_stacked.png")
+    # 5. Generate Overall Distribution Plot (Separate Figure)
+    overall_df = combined_df.groupby(['Model', 'Arrival Rate', 'Action'])['Count'].sum().reset_index()
+    overall_totals = overall_df.groupby(['Model', 'Arrival Rate'])['Count'].transform('sum')
+    overall_df['Percentage'] = (overall_df['Count'] / overall_totals) * 100
+
+    fig_overall, axes_overall = plt.subplots(
+        nrows=1, 
+        ncols=len(models_list), 
+        figsize=(5 * len(models_list), 5), 
+        sharey=True
+    )
+    
+    # Ensure axes_overall is iterable if there's only one model
+    if len(models_list) == 1:
+        axes_overall = [axes_overall]
+
+    for i, model_name in enumerate(models_list):
+        ax = axes_overall[i]
+        
+        # Filter data for this specific model
+        subset = overall_df[overall_df['Model'] == model_name]
+        
+        if subset.empty:
+            ax.set_title(f"{model_name}\nOverall")
+            ax.set_xticks(rates)
+            continue
+            
+        # Pivot the dataframe so Arrival Rates are rows and Actions are columns
+        pivot_df = subset.pivot(index='Arrival Rate', columns='Action', values='Percentage').fillna(0)
+        
+        # Ensure all defined actions exist in the pivot table so colors align properly
+        for action_name in color_map.keys():
+            if action_name not in pivot_df.columns:
+                pivot_df[action_name] = 0
+                
+        # Reorder columns to match the color_map dictionary order exactly
+        pivot_df = pivot_df[list(color_map.keys())]
+        
+        # Plot stacked bar
+        pivot_df.plot(
+            kind='bar', 
+            stacked=True, 
+            ax=ax, 
+            color=[color_map[c] for c in pivot_df.columns], 
+            width=0.8,
+            legend=False
+        )
+        
+        ax.set_title(f"{model_name} (Overall)")
+        ax.set_xlabel("Arrival Rate (reqs/s)")
+        if i == 0:
+            ax.set_ylabel("Percentage (%)")
+        ax.set_ylim(0, 100)
+        ax.tick_params(axis='x', rotation=0)
+
+    # Use the same handles and color map for the overall plot's legend
+    fig_overall.legend(
+        handles, 
+        color_map.keys(), 
+        loc='upper center', 
+        bbox_to_anchor=(0.5, 1.15), 
+        ncol=len(color_map), 
+        title="Target Orbit",
+        fontsize='large',
+        title_fontsize='x-large'
+    )
+    
+    plt.tight_layout()
+    plt.savefig('plots/plot_orbit_breakdown_overall.png', bbox_inches='tight', dpi=300)
+    plt.close()
+
+    print("Successfully generated stacked bar charts at plots/plot_orbit_breakdown_stacked.png and plots/plot_orbit_breakdown_overall.png")
 
 if __name__ == "__main__":
     generate_stacked_bar_charts()
