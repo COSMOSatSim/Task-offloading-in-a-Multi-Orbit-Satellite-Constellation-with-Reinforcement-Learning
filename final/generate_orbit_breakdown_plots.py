@@ -28,7 +28,7 @@ def parse_text_report(filepath):
                 if line_stripped.startswith("["):
                     # Extract task type, e.g., "[CPU_Intensive] (Total: 2015)" -> "CPU_Intensive"
                     current_task = line_stripped.split('[')[1].split(']')[0]
-                elif line_stripped.startswith("-"):
+                elif line_stripped.startswith("-") and not line_stripped.startswith("---"):
                     # Extract action and count, e.g., "- CLIENT_LEO      : 1708     (84.8%)"
                     parts = line_stripped.split(':')
                     action = parts[0].replace('-', '').strip()
@@ -40,8 +40,8 @@ def parse_text_report(filepath):
 def generate_stacked_bar_charts():
     rates = [2, 4, 6, 8, 10]
     models = [
-        # ("round_robin", "Round Robin Baseline"),
-        ("dqn_256", "DQN 256")
+        ("round_robin", "Round Robin Baseline"),
+        #("dqn_256", "DQN 256")
     ]
     
     all_data = []
