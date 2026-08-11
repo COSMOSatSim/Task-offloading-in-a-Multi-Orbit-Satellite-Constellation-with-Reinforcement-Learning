@@ -17,11 +17,11 @@ from src.core import globals
 def setup_fdrl_collection(server_map, config):
     """Initialize FDRL data collection."""
     from src.federated_learning.replay_buffer import ReplayBuffer
-    
+    fl_config = config.get("federated_learning", {})
     # Check if buffer already exists to allow accumulation across seeds
     if not hasattr(globals, "fdrl_experience_buffer"):
         globals.fdrl_experience_buffer = ReplayBuffer(
-            capacity=config.get("federated_learning", {}).get("replay_buffer_capacity", 100000)
+            capacity = fl_config.get("experience_collection_buffer_capacity", 100000)
         )
         globals.fdrl_leo_experiences = {}
         print("[FDRL] Experience collection initialized")

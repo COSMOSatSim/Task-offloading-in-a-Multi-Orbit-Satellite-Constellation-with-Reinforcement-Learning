@@ -329,10 +329,10 @@ class FDRLInference:
         """
         Calculate reward for offloading decision.
         
-        Reward = -(phi_1 * T_total + phi_2 * E_total)
+        Reward = -(phi_1_time * T_total + phi_2_energy * E_total)
         """
-        phi_1 = self.config.get("weight_energy", 0.7)
-        phi_2 = self.config.get("weight_response", 0.3)
+        phi_1_time = self.config.get("weight_response", 0.3)
+        phi_2_energy = self.config.get("weight_energy", 0.7)
         
         # 1. Calculate Times
         if target_server is None:
@@ -376,7 +376,7 @@ class FDRLInference:
             return -10.0
 
         # 4. Standard Reward Calculation
-        reward = -(phi_1 * T_total + phi_2 * E_total)
+        reward = -(phi_1_time * T_total +  phi_2_energy* E_total)
         
         # Scale down standard rewards so penalties (-10.0) hit significantly harder
         return reward / 1000.0

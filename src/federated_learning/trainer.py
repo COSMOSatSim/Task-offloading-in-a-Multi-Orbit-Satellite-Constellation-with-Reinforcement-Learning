@@ -20,11 +20,12 @@ def setup_fdrl_collection(server_map, config):
     """Initialize FDRL data collection."""
     from src.core import globals
     from src.federated_learning.replay_buffer import ReplayBuffer
-    
+    fl_config = config.get("federated_learning", {})
+
     # Check if buffer already exists to allow accumulation across seeds
     if not hasattr(globals, "fdrl_experience_buffer"):
         globals.fdrl_experience_buffer = ReplayBuffer(
-            capacity=config.get("federated_learning", {}).get("replay_buffer_capacity", 100000)
+            capacity = fl_config.get("experience_collection_buffer_capacity", 100000)
         )
         globals.fdrl_leo_experiences = {}
         print("[FDRL] Experience collection initialized (New Buffer)")
@@ -90,7 +91,8 @@ class LEOTrainer:
         self.loss_fn = nn.SmoothL1Loss()
         
         # Replay buffer
-        buffer_capacity = config.get("replay_buffer_capacity", 10000)
+        fl_config = config.get("federated_learning", {})
+        buffer_capacity = fl_config.get("replay_buffer_capacity", 10000)
         self.replay_buffer = ReplayBuffer(capacity=buffer_capacity)
         
         # Training parameters
