@@ -40,7 +40,7 @@ def parse_text_report(filepath):
 def generate_stacked_bar_charts():
     rates = [2, 4, 6, 8, 10]
     models = [
-        ("round_robin", "Round Robin Baseline"),
+        # ("round_robin", "Round Robin Baseline"),
         ("dqn_256", "DQN 256")
     ]
     
