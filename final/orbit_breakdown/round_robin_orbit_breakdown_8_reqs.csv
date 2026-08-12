@@ -1,0 +1,42 @@
+[EVAL] Summary:
+  BASELINE: 57.18% completion, 0.3688 avg lat, 1.3464 p95 lat, 375.7412 energy/success
+======================================================================
+BASELINE AGGREGATED DECISION ANALYSIS REPORT
+Files analyzed: 10
+======================================================================
+Total Tasks Evaluated : 42514
+Overall Completion    : 57.59% (24484/42514)
+----------------------------------------------------------------------
+ACTION DISTRIBUTION (Where did BASELINE send tasks?):
+  - CLIENT_LEO        : 36916    (86.8%)
+  - AP_LEO            : 3518     (8.3%)
+  - AP_LEO (Local)    : 2024     (4.8%)
+  - CLOUD_GEO         : 35       (0.1%)
+  - FOG_MEO           : 21       (0.0%)
+----------------------------------------------------------------------
+ACTION BREAKDOWN BY SERVICE TYPE:
+  [CPU_Intensive] (Total: 15040)
+    - CLIENT_LEO      : 13111    (87.2%)
+    - AP_LEO          : 1228     (8.2%)
+    - AP_LEO (Local)  : 681      (4.5%)
+    - CLOUD_GEO       : 10       (0.1%)
+    - FOG_MEO         : 10       (0.1%)
+  [CPU_and_Data_Intensive] (Total: 10575)
+    - CLIENT_LEO      : 9164     (86.7%)
+    - AP_LEO          : 878      (8.3%)
+    - AP_LEO (Local)  : 521      (4.9%)
+    - CLOUD_GEO       : 8        (0.1%)
+    - FOG_MEO         : 4        (0.0%)
+  [Generic_Service] (Total: 16899)
+    - CLIENT_LEO      : 14641    (86.6%)
+    - AP_LEO          : 1412     (8.4%)
+    - AP_LEO (Local)  : 822      (4.9%)
+    - CLOUD_GEO       : 17       (0.1%)
+    - FOG_MEO         : 7        (0.0%)
+----------------------------------------------------------------------
+FAILURE ANALYSIS (Why were tasks rejected?):
+  - Invalid orbitalSunset              : 13327    (73.9% of failures)
+  - Baseline Target Exceeds Deadline   : 4665     (25.9% of failures)
+  - Insufficient Energy Budget         : 23       (0.1% of failures)
+  - Baseline Target Exceeds Sunset     : 15       (0.1% of failures)
+======================================================================

@@ -57,7 +57,7 @@ def generate_plots():
 
     # 2. Configure plotting style
     sns.set_theme(style="whitegrid")
-    palette = {'Round Robin Baseline': 'green', 'DQN 256': 'blue'}
+    palette = {'DQN 256': 'blue', 'Round Robin Baseline': 'green'}
     
     # 3. Generate Plots (Seaborn's lineplot automatically adds 95% CI bands when there are multiple observations per x-value)
     
