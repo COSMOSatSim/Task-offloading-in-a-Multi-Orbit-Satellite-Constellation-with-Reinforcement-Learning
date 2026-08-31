@@ -46,31 +46,44 @@ def extract_metrics(metrics):
             for task_data in server.completed_tasks:
                 if len(task_data) >= 20:  
                     task_id = task_data[0]
+                    task_type = task_data[1]
                     task_time = task_data[2]  # arrival_time_system
                     latency = task_data[6] if len(task_data) > 6 else 0  
+                    queue_time = task_data[8] if len(task_data) > 8 else 0.0
+                    orbit_dest = task_data[9] if len(task_data) > 9 else "Unknown"
                     energy = task_data[18] if len(task_data) > 18 else 0  
+                    
                     total_latency += latency
                     total_energy += energy
                     latencies.append(latency)
                     detailed_tasks.append({
                         "task_id": task_id,
+                        "task_type": task_type,
                         "time": task_time,
                         "success": 1,
                         "latency": latency,
-                        "energy": energy
+                        "energy": energy,
+                        "queue_time": queue_time,
+                        "orbit_source": server.name,
+                        "orbit_destination": orbit_dest
                     })
             
             # Log failed tasks
             for task_data in server.rejected_tasks:
                 if len(task_data) >= 6:
                     task_id = task_data[0]
+                    task_type = task_data[1]
                     task_time = task_data[2]  # arrival_time_system
                     detailed_tasks.append({
                         "task_id": task_id,
+                        "task_type": task_type,
                         "time": task_time,
                         "success": 0,
                         "latency": 0.0,
-                        "energy": 0.0
+                        "energy": 0.0,
+                        "queue_time": 0.0,
+                        "orbit_source": server.name,
+                        "orbit_destination": "None"
                     })
     
     metrics["task_completion_rate"] = completed_tasks / total_tasks if total_tasks > 0 else 0
@@ -219,7 +232,10 @@ def main():
         
     if detailed_results:
         with open(detailed_file, "w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=["algorithm", "seed", "task_id", "time", "success", "latency", "energy"])
+            writer = csv.DictWriter(f, fieldnames=[
+                "algorithm", "seed", "task_id", "task_type" ,"time", "success", 
+                "latency", "energy", "queue_time", "orbit_source", "orbit_destination"
+            ])
             writer.writeheader()
             writer.writerows(detailed_results)
     

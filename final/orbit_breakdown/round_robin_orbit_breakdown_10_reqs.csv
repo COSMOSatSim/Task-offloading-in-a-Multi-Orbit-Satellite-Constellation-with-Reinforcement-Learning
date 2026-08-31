@@ -1,59 +1,42 @@
 [EVAL] Summary:
-  BASELINE: 56.49% completion, 0.3659 avg lat, 1.3627 p95 lat, 372.6884 energy/success
-(.venv) chris@depay:~/Documents/GitHub/SECMotionModell$ python scripts/analyze_decisions.py --aggregate --type baseline
+  BASELINE: 55.96% completion, 0.3666 avg lat, 1.3419 p95 lat, 373.4353 energy/success
 ======================================================================
 BASELINE AGGREGATED DECISION ANALYSIS REPORT
 Files analyzed: 10
 ======================================================================
 Total Tasks Evaluated : 29890
-Overall Completion    : 56.83% (16986/29890)
+Overall Completion    : 56.34% (16839/29890)
 ----------------------------------------------------------------------
 ACTION DISTRIBUTION (Where did BASELINE send tasks?):
-  - CLIENT_LEO        : 25931    (86.8%)
-  - AP_LEO            : 2508     (8.4%)
+  - CLIENT_LEO        : 25923    (86.7%)
+  - AP_LEO            : 2512     (8.4%)
   - AP_LEO (Local)    : 1409     (4.7%)
-  - CLOUD_GEO         : 27       (0.1%)
-  - FOG_MEO           : 15       (0.1%)
+  - CLOUD_GEO         : 33       (0.1%)
+  - FOG_MEO           : 13       (0.0%)
 ----------------------------------------------------------------------
 ACTION BREAKDOWN BY SERVICE TYPE:
-  [Generic_Service] (Total: 12001)
-    - CLIENT_LEO      : 10436    (87.0%)
-    - AP_LEO          : 991      (8.3%)
-    - AP_LEO (Local)  : 555      (4.6%)
-    - CLOUD_GEO       : 11       (0.1%)
-    - FOG_MEO         : 8        (0.1%)
-  [CPU_and_Data_Intensive] (Total: 7383)
-    - CLIENT_LEO      : 6426     (87.0%)
-    - AP_LEO          : 596      (8.1%)
-    - AP_LEO (Local)  : 351      (4.8%)
-    - CLOUD_GEO       : 7        (0.1%)
-    - FOG_MEO         : 3        (0.0%)
-  [CPU_Intensive] (Total: 10506)
-    - CLIENT_LEO      : 9069     (86.3%)
-    - AP_LEO          : 921      (8.8%)
-    - AP_LEO (Local)  : 503      (4.8%)
-    - CLOUD_GEO       : 9        (0.1%)
-    - FOG_MEO         : 4        (0.0%)
+  [Generic_Service] (Total: 12059)
+    - CLIENT_LEO      : 10488    (87.0%)
+    - AP_LEO          : 1001     (8.3%)
+    - AP_LEO (Local)  : 548      (4.5%)
+    - CLOUD_GEO       : 15       (0.1%)
+    - FOG_MEO         : 7        (0.1%)
+  [CPU_Intensive] (Total: 10362)
+    - CLIENT_LEO      : 9013     (87.0%)
+    - AP_LEO          : 843      (8.1%)
+    - AP_LEO (Local)  : 493      (4.8%)
+    - CLOUD_GEO       : 8        (0.1%)
+    - FOG_MEO         : 5        (0.0%)
+  [CPU_and_Data_Intensive] (Total: 7469)
+    - CLIENT_LEO      : 6422     (86.0%)
+    - AP_LEO          : 668      (8.9%)
+    - AP_LEO (Local)  : 368      (4.9%)
+    - CLOUD_GEO       : 10       (0.1%)
+    - FOG_MEO         : 1        (0.0%)
 ----------------------------------------------------------------------
 FAILURE ANALYSIS (Why were tasks rejected?):
-  - Invalid orbitalSunset              : 9445     (73.2% of failures)
-  - Baseline Target Exceeds Deadline   : 3436     (26.6% of failures)
-  - Insufficient Energy Budget         : 13       (0.1% of failures)
+  - Invalid orbitalSunset              : 9544     (73.1% of failures)
+  - Baseline Target Exceeds Deadline   : 3478     (26.6% of failures)
+  - Insufficient Energy Budget         : 19       (0.1% of failures)
   - Baseline Target Exceeds Sunset     : 10       (0.1% of failures)
-======================================================================
-
-PER-FILE BREAKDOWN (BASELINE):
-----------------------------------------------------------------------
-Seed File                              Total   Accepted Completion
-----------------------------------------------------------------------
-baseline_decisions_log_seed1000.csv     3112       1765     56.72%
-baseline_decisions_log_seed1100.csv     2884       1628     56.45%
-baseline_decisions_log_seed1200.csv     2915       1668     57.22%
-baseline_decisions_log_seed1300.csv     3103       1743     56.17%
-baseline_decisions_log_seed1400.csv     2978       1712     57.49%
-baseline_decisions_log_seed1500.csv     3024       1772     58.60%
-baseline_decisions_log_seed600.csv      2980       1736     58.26%
-baseline_decisions_log_seed700.csv      3060       1663     54.35%
-baseline_decisions_log_seed800.csv      2930       1674     57.13%
-baseline_decisions_log_seed900.csv      2904       1625     55.96%
 ======================================================================
