@@ -109,7 +109,37 @@ def generate_plots():
     plt.savefig('plots/plot_avg_energy.png', bbox_inches='tight', dpi=300)
     plt.close()
 
-    print("Successfully generated 4 plot images in the current directory.")
+    # Plot 5: Latency vs Energy Scatter for all request rates (Comparison)
+    for rate in rates:
+        # Load and label DQN data
+        df_dqn = pd.read_csv(f"./data/dqn_256_detailed_{rate}_reqs.csv")
+        df_dqn['Algorithm'] = 'DQN 256'
+        
+        # Load and label Round Robin data
+        df_base = pd.read_csv(f"./data/baseline_detailed_{rate}_reqs.csv")
+        df_base['Algorithm'] = 'Round Robin Baseline'
+        
+        # Combine and filter for successful tasks
+        combined_df = pd.concat([df_dqn, df_base])
+        success_df = combined_df[combined_df['success'] == 1]
+        
+        plt.figure(figsize=(8, 6))
+        # Use hue to color code by Algorithm
+        sns.scatterplot(data=success_df, x='latency', y='energy', hue='Algorithm',
+                            palette={'DQN 256': 'blue', 'Round Robin Baseline': 'green'}, 
+                            alpha=0.6, edgecolor='white')
+       
+        plt.xscale('log')
+        plt.yscale('log')
+
+        plt.title(f'Latency vs Energy Comparison ({rate} req/s)')
+        plt.xlabel('Latency (s)')
+        plt.ylabel('Energy Consumption (J)')
+        plt.grid(True, linestyle='--', alpha=0.6)
+        plt.savefig(f'plots/plot_latency_vs_energy_{rate}_reqs_comparison.png', bbox_inches='tight', dpi=300)
+        plt.close()
+
+    print("Successfully generated 5 plot images in the current directory.")
 
 if __name__ == "__main__":
     generate_plots()
