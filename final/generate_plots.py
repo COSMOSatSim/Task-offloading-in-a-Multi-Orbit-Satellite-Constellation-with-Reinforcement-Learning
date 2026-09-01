@@ -1,8 +1,8 @@
-import os
-import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns
 import numpy as np
+import pandas as pd
+import seaborn as sns
+
 
 def generate_plots():
     rates = [2, 4, 6, 8, 10]
@@ -22,18 +22,18 @@ def generate_plots():
                 df = pd.read_csv(filename)
                 
                 # Group by seed to calculate independent trial metrics
-                for seed, group in df.groupby('seed'):
-                    success_rate = group['success'].mean()
+                for seed, group in df.groupby("seed"):
+                    success_rate = group["success"].mean()
                     
                     # Filter to only successful tasks for latency and energy calculations
-                    successful_tasks = group[group['success'] == 1]
+                    successful_tasks = group[group["success"] == 1]
                     
                     if not successful_tasks.empty:
-                        avg_latency = successful_tasks['latency'].mean()
-                        p95_latency = successful_tasks['latency'].quantile(0.95)
-                        avg_energy = successful_tasks['energy'].mean()
-                        avg_queue = successful_tasks['queue_time'].mean()
-                        p95_queue = successful_tasks['queue_time'].quantile(0.95)
+                        avg_latency = successful_tasks["latency"].mean()
+                        p95_latency = successful_tasks["latency"].quantile(0.95)
+                        avg_energy = successful_tasks["energy"].mean()
+                        avg_queue = successful_tasks["queue_time"].mean()
+                        p95_queue = successful_tasks["queue_time"].quantile(0.95)
                     else:
                         avg_latency = np.nan
                         p95_latency = np.nan
@@ -42,15 +42,15 @@ def generate_plots():
                         p95_queue = np.nan
                         
                     metrics_list.append({
-                        'Algorithm': label,
-                        'Arrival Rate': rate,
-                        'Seed': seed,
-                        'Success Rate (%)': success_rate,
-                        'Avg Latency': avg_latency,
-                        '95th Percentile Latency': p95_latency,
-                        'Avg Energy per Success': avg_energy,
-                        'Avg Queue Time': avg_queue,
-                        '95th Percentile Queue Time': p95_queue
+                        "Algorithm": label,
+                        "Arrival Rate": rate,
+                        "Seed": seed,
+                        "Success Rate (%)": success_rate,
+                        "Avg Latency": avg_latency,
+                        "95th Percentile Latency": p95_latency,
+                        "Avg Energy per Success": avg_energy,
+                        "Avg Queue Time": avg_queue,
+                        "95th Percentile Queue Time": p95_queue
                     })
 
             except FileNotFoundError:
@@ -66,211 +66,211 @@ def generate_plots():
     # Define fixed task colors to ensure consistency across plots
     sns.set_theme(style="whitegrid")
     palette = {
-        'DQN 256': 'blue', 
-        'Round Robin Baseline': 'green',
-        'CPU_Intensive': '#1f77b4',
-        'CPU_and_Data_Intensive': '#ff7f0e',
-        'Generic_Service': '#2ca02c',
-        'Batch': '#d62728'
+        "DQN 256": "blue", 
+        "Round Robin Baseline": "green",
+        "CPU_Intensive": "#1f77b4",
+        "CPU_and_Data_Intensive": "#ff7f0e",
+        "Generic_Service": "#2ca02c",
+        "Batch": "#d62728"
     }
 
     # 3. Generate Plots (Seaborn's lineplot automatically adds 95% CI bands when there are multiple observations per x-value)
     
     # Plot 1: Success Rate
     plt.figure(figsize=(8, 6))
-    sns.lineplot(data=metrics_df, x='Arrival Rate', y='Success Rate (%)', hue='Algorithm', palette=palette, marker='o', errorbar=('ci', 95))
-    plt.title('Success Rate vs Arrival Rate')
+    sns.lineplot(data=metrics_df, x="Arrival Rate", y="Success Rate (%)", hue="Algorithm", palette=palette, marker="o", errorbar=("ci", 95))
+    plt.title("Success Rate vs Arrival Rate")
     plt.xticks(rates)
-    plt.ylabel('Success Rate (%)')
-    plt.xlabel('Arrival Rate (requests)')
+    plt.ylabel("Success Rate (%)")
+    plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0, top=1.0)
-    plt.savefig('plots/plot_success_rate.png', bbox_inches='tight', dpi=300)
+    plt.savefig("plots/plot_success_rate.png", bbox_inches="tight", dpi=300)
     plt.close()
 
     # Plot 2: 95th Percentile Latency
     plt.figure(figsize=(8, 6))
-    sns.lineplot(data=metrics_df, x='Arrival Rate', y='95th Percentile Latency', hue='Algorithm', palette=palette, marker='o', errorbar=('ci', 95))
-    plt.title('95th Percentile Response Time vs Arrival Rate')
+    sns.lineplot(data=metrics_df, x="Arrival Rate", y="95th Percentile Latency", hue="Algorithm", palette=palette, marker="o", errorbar=("ci", 95))
+    plt.title("95th Percentile Response Time vs Arrival Rate")
     plt.xticks(rates)
-    plt.ylabel('95th Percentile Response Time (s)')
-    plt.xlabel('Arrival Rate (requests)')
+    plt.ylabel("95th Percentile Response Time (s)")
+    plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0)
-    plt.savefig('plots/plot_p95_response_time.png', bbox_inches='tight', dpi=300)
+    plt.savefig("plots/plot_p95_response_time.png", bbox_inches="tight", dpi=300)
     plt.close()
 
     # Plot 3: Avg Latency
     plt.figure(figsize=(8, 6))
-    sns.lineplot(data=metrics_df, x='Arrival Rate', y='Avg Latency', hue='Algorithm', palette=palette, marker='o', errorbar=('ci', 95))
-    plt.title('Average Response Time vs Arrival Rate')
+    sns.lineplot(data=metrics_df, x="Arrival Rate", y="Avg Latency", hue="Algorithm", palette=palette, marker="o", errorbar=("ci", 95))
+    plt.title("Average Response Time vs Arrival Rate")
     plt.xticks(rates)
-    plt.ylabel('Average Response Time (s)')
-    plt.xlabel('Arrival Rate (requests)')
+    plt.ylabel("Average Response Time (s)")
+    plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0)
-    plt.savefig('plots/plot_avg_response_time.png', bbox_inches='tight', dpi=300)
+    plt.savefig("plots/plot_avg_response_time.png", bbox_inches="tight", dpi=300)
     plt.close()
 
     # Plot 4: Avg Energy
     plt.figure(figsize=(8, 6))
-    sns.lineplot(data=metrics_df, x='Arrival Rate', y='Avg Energy per Success', hue='Algorithm', palette=palette, marker='o', errorbar=('ci', 95))
-    plt.title('Average Energy Consumption per Success vs Arrival Rate')
+    sns.lineplot(data=metrics_df, x="Arrival Rate", y="Avg Energy per Success", hue="Algorithm", palette=palette, marker="o", errorbar=("ci", 95))
+    plt.title("Average Energy Consumption per Success vs Arrival Rate")
     plt.xticks(rates)
-    plt.ylabel('Energy per Success (J)')
-    plt.xlabel('Arrival Rate (requests)')
+    plt.ylabel("Energy per Success (J)")
+    plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0)
-    plt.savefig('plots/plot_avg_energy.png', bbox_inches='tight', dpi=300)
+    plt.savefig("plots/plot_avg_energy.png", bbox_inches="tight", dpi=300)
     plt.close()
 
     for rate in rates:
         # Load and label DQN data
         df_dqn = pd.read_csv(f"./data/dqn_256_detailed_{rate}_reqs.csv")
-        df_dqn['Algorithm'] = 'DQN 256'
+        df_dqn["Algorithm"] = "DQN 256"
         
         # Load and label Round Robin data
         df_base = pd.read_csv(f"./data/baseline_detailed_{rate}_reqs.csv")
-        df_base['Algorithm'] = 'Round Robin Baseline'
+        df_base["Algorithm"] = "Round Robin Baseline"
         
         # Combine and filter for successful tasks
         combined_df = pd.concat([df_dqn, df_base])
-        success_df = combined_df[combined_df['success'] == 1]
+        success_df = combined_df[combined_df["success"] == 1]
         
         # --- #
 
         # Plot 5: Latency vs Energy Scatter for all request rates (Comparison)
         plt.figure(figsize=(8, 6))
         # Use hue to color code by Algorithm
-        sns.scatterplot(data=success_df, x='latency', y='energy', hue='Algorithm',
+        sns.scatterplot(data=success_df, x="latency", y="energy", hue="Algorithm",
                             palette=palette, 
-                            alpha=0.6, edgecolor='white')
+                            alpha=0.6, edgecolor="white")
        
-        plt.xscale('log')
-        plt.yscale('log')
+        plt.xscale("log")
+        plt.yscale("log")
 
-        plt.title(f'Latency vs Energy Comparison ({rate} req/s)')
-        plt.xlabel('Latency (s)')
-        plt.ylabel('Energy Consumption (J)')
-        plt.grid(True, linestyle='--', alpha=0.6)
-        plt.savefig(f'plots/plot_latency_vs_energy_{rate}_reqs_comparison.png', bbox_inches='tight', dpi=300)
+        plt.title(f"Latency vs Energy Comparison ({rate} req/s)")
+        plt.xlabel("Latency (s)")
+        plt.ylabel("Energy Consumption (J)")
+        plt.grid(True, linestyle="--", alpha=0.6)
+        plt.savefig(f"plots/plot_latency_vs_energy_{rate}_reqs_comparison.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Filter successful tasks
-        df_base_succ = df_base[df_base['success'] == 1]
-        df_dqn_succ = df_dqn[df_dqn['success'] == 1]
+        df_base_succ = df_base[df_base["success"] == 1]
+        df_dqn_succ = df_dqn[df_dqn["success"] == 1]
 
         # Calculate common axis limits across both datasets
-        min_lat = min(df_base_succ['latency'].min(), df_dqn_succ['latency'].min())
-        max_lat = max(df_base_succ['latency'].max(), df_dqn_succ['latency'].max())
-        min_eng = min(df_base_succ['energy'].min(), df_dqn_succ['energy'].min())
-        max_eng = max(df_base_succ['energy'].max(), df_dqn_succ['energy'].max())
+        min_lat = min(df_base_succ["latency"].min(), df_dqn_succ["latency"].min())
+        max_lat = max(df_base_succ["latency"].max(), df_dqn_succ["latency"].max())
+        min_eng = min(df_base_succ["energy"].min(), df_dqn_succ["energy"].min())
+        max_eng = max(df_base_succ["energy"].max(), df_dqn_succ["energy"].max())
 
         # Plot 5b: Latency vs Energy by TASK TYPE - BASELINE
         plt.figure(figsize=(8, 6))
-        sns.scatterplot(data=df_base_succ, x='latency', y='energy', hue='task_type',
-                        palette=palette, alpha=0.6, edgecolor='white')
+        sns.scatterplot(data=df_base_succ, x="latency", y="energy", hue="task_type",
+                        palette=palette, alpha=0.6, edgecolor="white")
        
-        plt.xscale('log')
-        plt.yscale('log')
+        plt.xscale("log")
+        plt.yscale("log")
         plt.xlim(min_lat * 0.8, max_lat * 1.2)
         plt.ylim(min_eng * 0.8, max_eng * 1.2)
 
-        plt.title(f'Latency vs Energy by Task Type - Baseline ({rate} req/s)')
-        plt.xlabel('Latency (s)')
-        plt.ylabel('Energy Consumption (J)')
-        plt.legend(title='Task Type')
-        plt.grid(True, linestyle='--', alpha=0.6)
-        plt.savefig(f'plots/plot_latency_vs_energy_{rate}_reqs_tasktype_baseline.png', bbox_inches='tight', dpi=300)
+        plt.title(f"Latency vs Energy by Task Type - Baseline ({rate} req/s)")
+        plt.xlabel("Latency (s)")
+        plt.ylabel("Energy Consumption (J)")
+        plt.legend(title="Task Type")
+        plt.grid(True, linestyle="--", alpha=0.6)
+        plt.savefig(f"plots/plot_latency_vs_energy_{rate}_reqs_tasktype_baseline.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Plot 5c: Latency vs Energy by TASK TYPE - DQN
         plt.figure(figsize=(8, 6))
-        sns.scatterplot(data=df_dqn_succ, x='latency', y='energy', hue='task_type',
-                        palette=palette, alpha=0.6, edgecolor='white')
+        sns.scatterplot(data=df_dqn_succ, x="latency", y="energy", hue="task_type",
+                        palette=palette, alpha=0.6, edgecolor="white")
        
-        plt.xscale('log')
-        plt.yscale('log')
+        plt.xscale("log")
+        plt.yscale("log")
         plt.xlim(min_lat * 0.8, max_lat * 1.2)
         plt.ylim(min_eng * 0.8, max_eng * 1.2)
 
-        plt.title(f'Latency vs Energy by Task Type - DQN ({rate} req/s)')
-        plt.xlabel('Latency (s)')
-        plt.ylabel('Energy Consumption (J)')
-        plt.legend(title='Task Type')
-        plt.grid(True, linestyle='--', alpha=0.6)
-        plt.savefig(f'plots/plot_latency_vs_energy_{rate}_reqs_tasktype_dqn.png', bbox_inches='tight', dpi=300)
+        plt.title(f"Latency vs Energy by Task Type - DQN ({rate} req/s)")
+        plt.xlabel("Latency (s)")
+        plt.ylabel("Energy Consumption (J)")
+        plt.legend(title="Task Type")
+        plt.grid(True, linestyle="--", alpha=0.6)
+        plt.savefig(f"plots/plot_latency_vs_energy_{rate}_reqs_tasktype_dqn.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Plot 6: Average Latency by Task Type
         plt.figure(figsize=(8, 6))
-        sns.barplot(data=success_df, x='task_type', y='latency', hue='Algorithm', 
+        sns.barplot(data=success_df, x="task_type", y="latency", hue="Algorithm", 
                     palette=palette, 
-                    errorbar=('ci', 95), capsize=0.1)
-        plt.title(f'Average Latency by Task Type ({rate} req/s)')
-        plt.ylabel('Latency (s)')
-        plt.xlabel('Task Type')
+                    errorbar=("ci", 95), capsize=0.1)
+        plt.title(f"Average Latency by Task Type ({rate} req/s)")
+        plt.ylabel("Latency (s)")
+        plt.xlabel("Task Type")
         plt.xticks(rotation=15)
-        plt.savefig(f'plots/plot_latency_by_tasktype_{rate}_reqs.png', bbox_inches='tight', dpi=300)
+        plt.savefig(f"plots/plot_latency_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Plot 6: Average energy consumption by Task Type
         plt.figure(figsize=(8, 6))
-        sns.barplot(data=success_df, x='task_type', y='energy', hue='Algorithm', 
+        sns.barplot(data=success_df, x="task_type", y="energy", hue="Algorithm", 
                     palette=palette, 
-                    errorbar=('ci', 95), capsize=0.1)
-        plt.title(f'Average Energy Consumption by Task Type ({rate} req/s)')
-        plt.ylabel('Energy Consumption (J)')
-        plt.xlabel('Task Type')
+                    errorbar=("ci", 95), capsize=0.1)
+        plt.title(f"Average Energy Consumption by Task Type ({rate} req/s)")
+        plt.ylabel("Energy Consumption (J)")
+        plt.xlabel("Task Type")
         plt.xticks(rotation=15)
-        plt.savefig(f'plots/plot_energy_by_tasktype_{rate}_reqs.png', bbox_inches='tight', dpi=300)
+        plt.savefig(f"plots/plot_energy_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Plot 9: Success Rate per Task Type Comparison
         # Calculate success rate grouped by Algorithm, task_type, and seed
-        task_success = combined_df.groupby(['Algorithm', 'task_type', 'seed'])['success'].mean().reset_index()
-        task_success['Success Rate (%)'] = task_success['success'] * 100
+        task_success = combined_df.groupby(["Algorithm", "task_type", "seed"])["success"].mean().reset_index()
+        task_success["Success Rate (%)"] = task_success["success"] * 100
 
         plt.figure(figsize=(8, 6))
         sns.barplot(
             data=task_success, 
-            x='task_type', 
-            y='Success Rate (%)', 
-            hue='Algorithm',
+            x="task_type", 
+            y="Success Rate (%)", 
+            hue="Algorithm",
             palette=palette,
-            errorbar=('ci', 95), 
+            errorbar=("ci", 95), 
             capsize=0.1
         )
 
-        plt.title(f'Success Rate by Task Type ({rate} req/s)')
-        plt.xlabel('Task Type')
-        plt.ylabel('Success Rate (%)')
+        plt.title(f"Success Rate by Task Type ({rate} req/s)")
+        plt.xlabel("Task Type")
+        plt.ylabel("Success Rate (%)")
         plt.ylim(0, 105)
-        plt.legend(title='Algorithm')
-        plt.grid(True, linestyle='--', alpha=0.6)
+        plt.legend(title="Algorithm")
+        plt.grid(True, linestyle="--", alpha=0.6)
         plt.xticks(rotation=15)
-        plt.savefig(f'plots/plot_success_rate_by_tasktype_{rate}_reqs.png', bbox_inches='tight', dpi=300)
+        plt.savefig(f"plots/plot_success_rate_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Plot 10: Rolling Success Rate Over Time
         # Bin time into 5-second intervals to calculate success rate over the 300s duration
-        combined_df['time_window'] = (combined_df['time'] // 5) * 5
+        combined_df["time_window"] = (combined_df["time"] // 5) * 5
         
         # Calculate mean success rate per algorithm, per seed, per time window
-        rolling_success = combined_df.groupby(['Algorithm', 'seed', 'time_window'])['success'].mean().reset_index()
-        rolling_success['Success Rate (%)'] = rolling_success['success'] * 100
+        rolling_success = combined_df.groupby(["Algorithm", "seed", "time_window"])["success"].mean().reset_index()
+        rolling_success["Success Rate (%)"] = rolling_success["success"] * 100
         
         plt.figure(figsize=(10, 6))
-        sns.lineplot(data=rolling_success, x='time_window', y='Success Rate (%)', hue='Algorithm',
-                        palette=palette, errorbar=('ci', 95))
+        sns.lineplot(data=rolling_success, x="time_window", y="Success Rate (%)", hue="Algorithm",
+                        palette=palette, errorbar=("ci", 95))
         
-        plt.title(f'Rolling Success Rate Over Simulation Time ({rate} req/s)')
-        plt.xlabel('Simulation Time (s)')
-        plt.ylabel('Success Rate (%)')
+        plt.title(f"Rolling Success Rate Over Simulation Time ({rate} req/s)")
+        plt.xlabel("Simulation Time (s)")
+        plt.ylabel("Success Rate (%)")
         plt.ylim(0, 105)
         plt.xlim(0, 300)
-        plt.grid(True, linestyle='--', alpha=0.6)
-        plt.savefig(f'plots/plot_rolling_success_time_{rate}_reqs.png', bbox_inches='tight', dpi=300)
+        plt.grid(True, linestyle="--", alpha=0.6)
+        plt.savefig(f"plots/plot_rolling_success_time_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
 
