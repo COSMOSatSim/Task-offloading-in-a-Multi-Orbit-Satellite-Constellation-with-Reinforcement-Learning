@@ -10,15 +10,6 @@ from src.classes.StaticSatellite import get_satellite_type
 
 
 class BaselineHeuristic:
-    """
-    Simple rule-based heuristic for task offloading decisions.
-    
-    Rules:
-    - CPU_Intensive tasks -> GEO satellites
-    - CPU_and_Data_Intensive tasks -> MEO satellites
-    - Data intensive (Generic_Service, Batch) -> AP LEO or Client LEO
-    - AP LEOs capped at 10% of total workload
-    """
     
     ACTION_MAP = {
         0: "AP_LEO",      # Execute locally on AP LEO satellite
@@ -39,7 +30,7 @@ class BaselineHeuristic:
         self.config = config
         self._build_satellite_info()
         self._init_workload_tracking()
-        self.rr_index = 0
+        self.rr_indices = {"LEO": 0, "MEO": 0, "GEO": 0}
     
     def _build_satellite_info(self):
         """Classify all servers by type and role."""
@@ -74,16 +65,35 @@ class BaselineHeuristic:
     
     def predict_offloading_target(self, task, current_server, neighbors):
         """
-        Predict offloading target using a simple Round Robin across local execution and 1-hop neighbors.
+        Predict offloading target using layered round-robin:
+        1. Randomly select a layer (LEO, MEO, GEO) with equal probability
+        2. Filter candidates to satellites of that layer
+        3. Apply round-robin selection within that layer
         """
-        candidates = [current_server] + list(neighbors.keys())
-        
-        target = candidates[self.rr_index % len(candidates)]
-        self.rr_index += 1
-        
-        # Return None to signify local execution, otherwise return the target server
-        return None if target == current_server else target
-    
+
+        import random
+
+        # All available candidates
+        all_candidates = [current_server] + list(neighbors.keys())
+
+        # Randomly select a layer with equal probability
+        selected_layer = random.choice(["LEO", "MEO", "GEO"])
+
+        # Filter candidates to satellites of the selected layer only (excluding local)
+        layer_candidates = [
+            c for c in all_candidates
+            if self.satellite_types.get(c.name, "LEO") == selected_layer and c != current_server
+        ]
+
+        if not layer_candidates:
+            return None
+
+        # Apply round-robin within the layer candidates
+        target = layer_candidates[self.rr_indices[selected_layer] % len(layer_candidates)]
+        self.rr_indices[selected_layer] += 1
+
+        return target
+
     def _select_best_server(self, current_server, neighbors, target_type):
         """
         Select best server of specified type.
@@ -302,10 +312,7 @@ class BaselineHeuristic:
             str: Action category
         """
         if target_server is None:
-            # Execute locally
-            if current_server.is_acc_point:
-                return "AP_LEO (Local)"
-            return "CLIENT_LEO (Local)"
+            return "FAILED_NO_TARGET"
         
         if target_server.name == current_server.name:
             # Same server, local execution

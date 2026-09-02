@@ -731,6 +731,13 @@ def SearchNode_Heuristic_v1(
         neighbors_dict = {n: True for n in neighbors_at_distance_one}
         baseline_target = bl_engine.predict_offloading_target(task_obj, server_selected, neighbors_dict)
         
+        # Immediately fail the task if no remote candidate is found
+        if baseline_target is None:
+            server_selected.record_rejected_task(
+                task_id, task_type, arrival_time_system, image_size, "No Suitable Offload Candidate", d_cpu
+            )
+            return
+
         # 2. Construct chosen_metric FIRST
         if baseline_target is not None:
             target_metric = next((m for m in server_metrics if m["server"] == baseline_target), None)

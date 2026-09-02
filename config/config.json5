@@ -7,7 +7,7 @@
   adding_time: 30,
   seed: 9973,
   access_point: 5,
-  arrival_time_exponential: 0.125,
+  arrival_time_exponential: 0.1,
   deadline: 10,
   deadline_multiplier_MEO: 2.0,
   deadline_multiplier_GEO: 3.0,
