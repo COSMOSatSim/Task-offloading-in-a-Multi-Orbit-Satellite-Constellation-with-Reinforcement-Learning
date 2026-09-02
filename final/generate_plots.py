@@ -273,6 +273,26 @@ def generate_plots():
         plt.savefig(f"plots/plot_rolling_success_time_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
+        # Plot 11: Rolling Energy Over Time
+        # Bin time into 5-second intervals to calculate energy consumption over the 300s duration
+        combined_df["time_window"] = (combined_df["time"] // 5) * 5
+        
+        # Calculate mean energy consumption per algorithm, per seed, per time window
+        rolling_energy = combined_df.groupby(["Algorithm", "seed", "time_window"])["energy"].mean().reset_index()
+        rolling_energy["Energy (J)"] = rolling_energy["energy"]
+        
+        plt.figure(figsize=(10, 6))
+        sns.lineplot(data=rolling_energy, x="time_window", y="Energy (J)", hue="Algorithm",
+                        palette=palette, errorbar=("ci", 95))
+        
+        plt.title(f"Rolling Energy Over Simulation Time ({rate} req/s)")
+        plt.xlabel("Simulation Time (s)")
+        plt.ylabel("Energy (J)")
+        plt.ylim(0, rolling_energy["Energy (J)"].max() * 1.1)
+        plt.xlim(0, 300)
+        plt.grid(True, linestyle="--", alpha=0.6)
+        plt.savefig(f"plots/plot_rolling_energy_time_{rate}_reqs.png", bbox_inches="tight", dpi=300)
+        plt.close()
 
     print("Successfully generated a lot of plot images in the current directory :)")
 
