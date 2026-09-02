@@ -1,0 +1,27 @@
+[EVAL] Summary:
+  FDRL: 85.12% avg completion, 0.3720 avg latency, 1.3338 p95 lat, 372.4363 avg energy
+======================================================================
+FDRL AGGREGATED DECISION ANALYSIS REPORT
+Files analyzed: 10
+======================================================================
+Total Tasks Evaluated : 18524
+Overall Completion    : 85.17% (15777/18524)
+----------------------------------------------------------------------
+ACTION DISTRIBUTION (Where did FDRL send tasks?):
+  - AP_LEO (Local)    : 10678    (57.6%)
+  - CLOUD_GEO         : 7846     (42.4%)
+----------------------------------------------------------------------
+ACTION BREAKDOWN BY SERVICE TYPE:
+  [CPU_and_Data_Intensive] (Total: 4592)
+    - AP_LEO (Local)  : 3601     (78.4%)
+    - CLOUD_GEO       : 991      (21.6%)
+  [Generic_Service] (Total: 7426)
+    - CLOUD_GEO       : 4834     (65.1%)
+    - AP_LEO (Local)  : 2592     (34.9%)
+  [CPU_Intensive] (Total: 6506)
+    - AP_LEO (Local)  : 4485     (68.9%)
+    - CLOUD_GEO       : 2021     (31.1%)
+----------------------------------------------------------------------
+FAILURE ANALYSIS (Why were tasks rejected?):
+  - FDRL Target Exceeds Deadline       : 2747     (100.0% of failures)
+======================================================================
