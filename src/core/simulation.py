@@ -731,10 +731,12 @@ def SearchNode_Heuristic_v1(
         neighbors_dict = {n: True for n in neighbors_at_distance_one}
         baseline_target = bl_engine.predict_offloading_target(task_obj, server_selected, neighbors_dict)
         
-        # Immediately fail the task if no remote candidate is found
+        # Immediately log and fail the task if no remote candidate is found
         if baseline_target is None:
+            action_str = bl_engine.get_action_string(server_selected, None)
+            bl_engine.log_decision(env, task_id, task_type, action_str, None, "REJECTED", "No Candidates in Target Layer")
             server_selected.record_rejected_task(
-                task_id, task_type, arrival_time_system, image_size, "No Suitable Offload Candidate", d_cpu
+                task_id, task_type, arrival_time_system, image_size, "No Candidates in Target Layer", d_cpu
             )
             return
 

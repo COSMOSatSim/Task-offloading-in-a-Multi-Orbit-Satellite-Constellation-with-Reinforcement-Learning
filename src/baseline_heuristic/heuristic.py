@@ -78,6 +78,7 @@ class BaselineHeuristic:
 
         # Randomly select a layer with equal probability
         selected_layer = random.choice(["LEO", "MEO", "GEO"])
+        self.last_attempted_layer = selected_layer
 
         # Filter candidates to satellites of the selected layer only (excluding local)
         layer_candidates = [
@@ -303,22 +304,22 @@ class BaselineHeuristic:
     def get_action_string(self, current_server, target_server):
         """
         Get action string for logging (matching FDRL format).
-        
-        Args:
-            current_server: Current EdgeServer
-            target_server: Target EdgeServer or None
-            
-        Returns:
-            str: Action category
+        If target_server is None, log the intended layer.
         """
+        # If no target was found, log the action we ATTEMPTED to take
         if target_server is None:
-            return "FAILED_NO_TARGET"
+            attempted = getattr(self, 'last_attempted_layer', 'LEO')
+            if attempted == "MEO":
+                return "FOG_MEO"
+            if attempted == "GEO":
+                return "CLOUD_GEO"
+            return "CLIENT_LEO"
         
+        # If a target was found, log its actual type
         if target_server.name == current_server.name:
-            # Same server, local execution
             if target_server.is_acc_point:
-                return "AP_LEO (Local)"
-            return "CLIENT_LEO (Local)"
+                return "AP_LEO"
+            return "CLIENT_LEO"
         
         # Remote target
         sat_type = self.satellite_types.get(target_server.name, "LEO")

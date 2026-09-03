@@ -745,8 +745,8 @@ class EdgeServer:
                                     continue
                                 # For non-GREEDY routing, fall through to other algorithms
                             else:
-                                # Execute locally (baseline_target is None or self)
-                                yield from self.deliver_to_Observer(env, "MONODIRECTIONAL", task)
+                                # Task failed to find an offload target, drop it
+                                self.record_rejected_task(task.id, task.task_type, env.now, task.weight, "No Candidates in Target Layer", task.d_cpu)
                                 continue
                         elif globals.config.get("federated_learning", {}).get("enabled", False) and not task.arrived:
                             # Get both action and target from FDRL
