@@ -121,7 +121,7 @@ class FDRLInference:
         features.extend([1.0 if t == task.task_type else 0.0 for t in task_types])
         
         # Normalize image size (weight)
-        img_range = self.feature_ranges.get("image_size", [500, 1000])
+        img_range = self.feature_ranges.get("image_size", [5000, 10000])
         features.append(self._normalize(task.weight, img_range[0], img_range[1]))
         
         # d_cpu (from task - need to extract from task attributes)

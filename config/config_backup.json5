@@ -54,8 +54,8 @@
     max: 1000,
   },
   Volume_size: {
-    min: 500,
-    max: 1000,
+    min: 5000,
+    max: 10000,
   },
   available_bandwidth: {
     min: 2150,
@@ -158,7 +158,7 @@
     
     // Feature normalization ranges
     feature_ranges: {
-      image_size: [500, 1000],
+      image_size: [5000, 10000],
       d_cpu: [0.01, 1.0],
       d_net: [0.01, 1.0],
       deadline: [0, 20],

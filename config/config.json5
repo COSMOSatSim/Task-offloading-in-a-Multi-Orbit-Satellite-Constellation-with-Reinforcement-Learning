@@ -7,7 +7,7 @@
   adding_time: 30,
   seed: 9973,
   access_point: 5,
-  arrival_time_exponential: 0.1,
+  arrival_time_exponential: 0.125,
   deadline: 10,
   deadline_multiplier_MEO: 2.0,
   deadline_multiplier_GEO: 3.0,
@@ -54,8 +54,8 @@
     max: 1000,
   },
   Volume_size: {
-    min: 500,
-    max: 1000,
+    min: 5000,
+    max: 10000,
   },
   available_bandwidth: {
     min: 2150,
@@ -160,7 +160,7 @@
     
     // Feature normalization ranges
     feature_ranges: {
-      image_size: [500, 1000],
+      image_size: [5000, 10000],
       d_cpu: [0.01, 1.0],
       d_net: [0.01, 1.0],
       deadline: [0, 20],
