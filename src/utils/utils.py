@@ -12,6 +12,7 @@ from math import sqrt
 from skyfield.api import load
 from skyfield.timelib import Time
 
+from src.classes.StaticSatellite import get_bandwidth_range
 from src.core import globals
 
 
@@ -42,11 +43,9 @@ def sendTask(env, task, sender, receiver, algorithm):
     if task.ttl > 0:
         # Gestione dell'attesa nell'env
         if receiver.name != "OBS":
-            # bandwidth = sender.bandwidth[receiver] * (1024**2)  # da MB/s a Byte/s
-            bandwidth = globals.rnd.randint(
-                globals.config["available_bandwidth"]["min"],
-                globals.config["available_bandwidth"]["max"],
-            )
+            # Get bandwidth range based on link type
+            bw_min, bw_max = get_bandwidth_range(sender.satellite, receiver.satellite)
+            bandwidth = globals.rnd.randint(bw_min, bw_max)
             bandwidth = bandwidth * (1024**2) if bandwidth is not None else 0.0
 
             trasmission_time = getTransmissionTime(
@@ -62,10 +61,9 @@ def sendTask(env, task, sender, receiver, algorithm):
                 f"[{task.id}] Energy routing consumed by {sender.name}: {energy_tx:.6f} J (remaining {sender.energy:.2f})"
             )
         else:
-            bandwidth = globals.rnd.randint(
-                globals.config["available_bandwidth"]["min"],
-                globals.config["available_bandwidth"]["max"],
-            )
+            # For OBS delivery, use a default or sender-based bandwidth
+            bw_min, bw_max = get_bandwidth_range(sender.satellite, sender.satellite)
+            bandwidth = globals.rnd.randint(bw_min, bw_max)
             bandwidth = bandwidth * (1024**2) if bandwidth is not None else 0.0
 
             trasmission_time = getTransmissionTime(bandwidth, task.weight, 0)

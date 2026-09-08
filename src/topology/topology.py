@@ -35,6 +35,7 @@ from src.topology.user_based_topology import (
     getAllSatOnMe,
     ts,
 )
+from src.classes.StaticSatellite import get_bandwidth_range
 from src.utils.utils import advance_time, colorize, get_current_time, getLatency
 
 # Converti il tempo in UTC e formatta
@@ -85,14 +86,12 @@ def create_topology_dome(env, time=get_current_time()):
         neighbor = compute_distances_from_target_sw(current_server, edge_servers, time)
         for n in neighbor:
             # print(type(n[0]), " n -> ", n[0])
+            bw_min, bw_max = get_bandwidth_range(current_server.satellite, n[0].satellite)
             current_server.add_neighbor(
                 n[0],
                 1,
                 getLatency(n[1]),
-                globals.rnd.uniform(
-                    config["available_bandwidth"]["min"],
-                    config["available_bandwidth"]["max"],
-                ),
+                globals.rnd.uniform(bw_min, bw_max),
             )
         # print(current_server.name)
     return edge_servers
@@ -629,10 +628,8 @@ def update_servers_neighbors(servers_dict, neighbors_SAT):
         for neighbor in info["neighbors"]:
             hop_neighbors[neighbor["server"]] = 1
             latency[neighbor["server"]] = neighbor["latency"]
-            bandwidth[neighbor["server"]] = globals.rnd.uniform(
-                config["available_bandwidth"]["min"],
-                config["available_bandwidth"]["max"],
-            )
+            bw_min, bw_max = get_bandwidth_range(server.satellite, neighbor["server"].satellite)
+            bandwidth[neighbor["server"]] = globals.rnd.uniform(bw_min, bw_max)
 
             # Aggiungo i dizionari riguardanti i vicini ai rispettivi server
         server.update_neighbors(hop_neighbors, latency, bandwidth)
@@ -753,14 +750,12 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
 
         for n in neighbors:
             neighbor_server = server_dict.get(n["name"])
+            bw_min, bw_max = get_bandwidth_range(server.satellite, neighbor_server.satellite)
             server.add_neighbor(
                 neighbor_server,
                 1,
                 n["latency"],
-                globals.rnd.uniform(
-                    config["available_bandwidth"]["min"],
-                    config["available_bandwidth"]["max"],
-                ),
+                globals.rnd.uniform(bw_min, bw_max),
             )
     
     # Add static MEO and GEO satellites
@@ -822,14 +817,12 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
                 
                 neighbor_server = server_dict.get(neighbor_name)
                 if neighbor_server:
+                    bw_min, bw_max = get_bandwidth_range(edge_server.satellite, neighbor_server.satellite)
                     edge_server.add_neighbor(
                         neighbor_server,
                         1,
                         neighbor_latency,
-                        globals.rnd.uniform(
-                            config["available_bandwidth"]["min"],
-                            config["available_bandwidth"]["max"],
-                        ),
+                        globals.rnd.uniform(bw_min, bw_max),
                     )
                     # Add reverse neighbor relationship
                     # The existing LEO server should also know about the static satellite
@@ -837,10 +830,7 @@ def loadConfiguration(env, data_configurations, OGMs_tables):
                         edge_server,
                         1,
                         neighbor_latency,
-                        globals.rnd.uniform(
-                            config["available_bandwidth"]["min"],
-                            config["available_bandwidth"]["max"],
-                        ),
+                        globals.rnd.uniform(bw_min, bw_max),
                     )
     
     # Trovo i nuovi acc_points

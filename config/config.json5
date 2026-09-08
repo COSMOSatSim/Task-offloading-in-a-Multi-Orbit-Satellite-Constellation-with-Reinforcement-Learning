@@ -61,6 +61,13 @@
     min: 2150,
     max: 3125,
   },
+  bandwidth_by_link_type: {
+    LEO_LEO: { min: 35000, max: 45000 },
+    LEO_MEO: { min: 15000, max: 25000 },
+    LEO_GEO: { min: 7500, max: 12500 },
+    MEO_MEO: { min: 27500, max: 32500 },
+    GEO_GEO: { min: 22500, max: 27500 },
+  },
   generate_tasks: {
     distribution: "exponential",
   },
