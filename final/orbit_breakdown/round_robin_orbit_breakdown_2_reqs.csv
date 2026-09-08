@@ -1,37 +1,39 @@
 [EVAL] Summary:
-  BASELINE: 19.40% completion, 0.3642 avg lat, 1.2331 p95 lat, 365.0875 energy/success
+  BASELINE: 18.35% completion, 0.3768 avg lat, 1.3539 p95 lat, 378.6880 energy/success
 ======================================================================
 BASELINE AGGREGATED DECISION ANALYSIS REPORT
 Files analyzed: 10
 ======================================================================
-Total Tasks Evaluated : 5971
-Overall Completion    : 19.46% (1162/5971)
+Total Tasks Evaluated : 29890
+Overall Completion    : 18.42% (5506/29890)
 ----------------------------------------------------------------------
 ACTION DISTRIBUTION (Where did BASELINE send tasks?):
-  - FOG_MEO           : 1994     (33.4%)
-  - CLOUD_GEO         : 1989     (33.3%)
-  - CLIENT_LEO        : 1785     (29.9%)
-  - AP_LEO            : 203      (3.4%)
+  - CLOUD_GEO         : 10060    (33.7%)
+  - FOG_MEO           : 10026    (33.5%)
+  - CLIENT_LEO        : 8797     (29.4%)
+  - AP_LEO            : 1007     (3.4%)
 ----------------------------------------------------------------------
 ACTION BREAKDOWN BY SERVICE TYPE:
-  [CPU_Intensive] (Total: 2082)
-    - CLOUD_GEO       : 698      (33.5%)
-    - FOG_MEO         : 689      (33.1%)
-    - CLIENT_LEO      : 636      (30.5%)
-    - AP_LEO          : 59       (2.8%)
-  [Generic_Service] (Total: 2438)
-    - FOG_MEO         : 835      (34.2%)
-    - CLOUD_GEO       : 824      (33.8%)
-    - CLIENT_LEO      : 687      (28.2%)
-    - AP_LEO          : 92       (3.8%)
-  [CPU_and_Data_Intensive] (Total: 1451)
-    - FOG_MEO         : 470      (32.4%)
-    - CLOUD_GEO       : 467      (32.2%)
-    - CLIENT_LEO      : 462      (31.8%)
-    - AP_LEO          : 52       (3.6%)
+  [CPU_Intensive] (Total: 10648)
+    - CLOUD_GEO       : 3647     (34.3%)
+    - FOG_MEO         : 3583     (33.6%)
+    - CLIENT_LEO      : 3067     (28.8%)
+    - AP_LEO          : 351      (3.3%)
+  [CPU_and_Data_Intensive] (Total: 7353)
+    - FOG_MEO         : 2439     (33.2%)
+    - CLOUD_GEO       : 2382     (32.4%)
+    - CLIENT_LEO      : 2275     (30.9%)
+    - AP_LEO          : 257      (3.5%)
+  [Generic_Service] (Total: 11889)
+    - CLOUD_GEO       : 4031     (33.9%)
+    - FOG_MEO         : 4004     (33.7%)
+    - CLIENT_LEO      : 3455     (29.1%)
+    - AP_LEO          : 399      (3.4%)
 ----------------------------------------------------------------------
 FAILURE ANALYSIS (Why were tasks rejected?):
-  - No Candidates in Target Layer      : 3957     (82.3% of failures)
-  - Invalid orbitalSunset              : 708      (14.7% of failures)
-  - Baseline Target Exceeds Deadline   : 144      (3.0% of failures)
+  - No Candidates in Target Layer      : 19920    (81.7% of failures)
+  - Invalid orbitalSunset              : 3583     (14.7% of failures)
+  - Baseline Target Exceeds Deadline   : 866      (3.6% of failures)
+  - Insufficient Energy Budget         : 14       (0.1% of failures)
+  - Baseline Target Exceeds Sunset     : 1        (0.0% of failures)
 ======================================================================

@@ -54,8 +54,8 @@
     max: 1000,
   },
   Volume_size: {
-    min: 5000,
-    max: 10000,
+    min: 500,
+    max: 1000,
   },
   available_bandwidth: {
     min: 2150,
