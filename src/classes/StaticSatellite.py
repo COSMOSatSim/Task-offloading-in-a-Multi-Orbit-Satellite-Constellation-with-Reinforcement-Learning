@@ -254,6 +254,42 @@ def get_communication_range(sat1, sat2):
     return 50000
 
 
+def get_bandwidth_range(sat1, sat2):
+    """
+    Get the bandwidth range between two satellites based on their types.
+    
+    Args:
+        sat1: First satellite (EarthSatellite or StaticSatellite)
+        sat2: Second satellite (EarthSatellite or StaticSatellite)
+        
+    Returns:
+        tuple: (min_bandwidth, max_bandwidth) in Mbps
+    """
+    from src.core import globals
+    
+    config = globals.config
+    bandwidth_config = config.get("bandwidth_by_link_type", {})
+    
+    # Classify satellites based on type
+    type1 = get_satellite_type(sat1)
+    type2 = get_satellite_type(sat2)
+    
+    # Order: LEO, MEO, GEO
+    types = sorted([type1, type2])
+    
+    # Create the key for the config
+    key = "_".join(types)
+    
+    # Get from config or use fallback
+    link_config = bandwidth_config.get(key)
+    if link_config:
+        return link_config.get("min", 2150), link_config.get("max", 3125)
+    
+    # Fallback to available_bandwidth
+    fallback = config.get("available_bandwidth", {})
+    return fallback.get("min", 2150), fallback.get("max", 3125)
+
+
 def create_static_meo_geo_satellites():
     """
     Create static MEO and GEO satellites with realistic orbital positions.
