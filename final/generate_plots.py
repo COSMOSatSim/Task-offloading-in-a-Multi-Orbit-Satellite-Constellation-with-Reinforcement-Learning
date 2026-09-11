@@ -333,6 +333,7 @@ if __name__ == "__main__":
         ([("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image")], "plots/dqn256/time-priority_10xsize"),
         
         # Comparison plots (Uses 'comparisons/' folder)
+        ([("baseline_detailed", "Round Robin Baseline"), ("dqn_256_detailed", "DQN 256")], "comparisons/baseline_def_vs_dqn_def"),
         ([("baseline_detailed", "Round Robin Baseline"), ("baseline_detailed_10xsize", "Round Robin Baseline 10x Size")], "comparisons/baseline_def_vs_10x"),
         ([("dqn_256_detailed", "DQN 256"), ("dqn_256_time-priority_detailed", "DQN 256 Time Priority")], "comparisons/dqn_def_vs_time"),
         ([("dqn_256_detailed", "DQN 256"), ("dqn_256_detailed_10ximage", "DQN 256 10x Image")], "comparisons/dqn_def_vs_10x"),
