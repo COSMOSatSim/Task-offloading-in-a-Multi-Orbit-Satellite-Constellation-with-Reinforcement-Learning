@@ -1,33 +1,34 @@
 [EVAL] Summary:
-  FDRL: 76.09% avg completion, 0.3890 avg latency, 1.4137 p95 lat, 388.8988 avg energy
+  FDRL: 77.11% avg completion, 0.4014 avg latency, 1.4103 p95 lat, 401.6318 avg energy
 ======================================================================
 FDRL AGGREGATED DECISION ANALYSIS REPORT
 Files analyzed: 10
 ======================================================================
-Total Tasks Evaluated : 23726
-Overall Completion    : 76.21% (18081/23726)
+Total Tasks Evaluated : 29429
+Overall Completion    : 77.25% (22734/29429)
 ----------------------------------------------------------------------
 ACTION DISTRIBUTION (Where did FDRL send tasks?):
-  - CLIENT_LEO        : 11821    (49.8%)
-  - AP_LEO (Local)    : 10985    (46.3%)
-  - FOG_MEO           : 682      (2.9%)
-  - CLOUD_GEO         : 238      (1.0%)
+  - CLOUD_GEO         : 14411    (49.0%)
+  - AP_LEO (Local)    : 13522    (45.9%)
+  - FOG_MEO           : 903      (3.1%)
+  - CLIENT_LEO        : 593      (2.0%)
 ----------------------------------------------------------------------
 ACTION BREAKDOWN BY SERVICE TYPE:
-  [CPU_Intensive] (Total: 8350)
-    - CLIENT_LEO      : 4712     (56.4%)
-    - AP_LEO (Local)  : 3634     (43.5%)
-    - FOG_MEO         : 4        (0.0%)
-  [Generic_Service] (Total: 9458)
-    - CLIENT_LEO      : 5102     (53.9%)
-    - AP_LEO (Local)  : 3882     (41.0%)
-    - FOG_MEO         : 474      (5.0%)
-  [CPU_and_Data_Intensive] (Total: 5918)
-    - AP_LEO (Local)  : 3469     (58.6%)
-    - CLIENT_LEO      : 2007     (33.9%)
-    - CLOUD_GEO       : 238      (4.0%)
-    - FOG_MEO         : 204      (3.4%)
+  [CPU_and_Data_Intensive] (Total: 7392)
+    - AP_LEO (Local)  : 5006     (67.7%)
+    - CLOUD_GEO       : 2037     (27.6%)
+    - FOG_MEO         : 343      (4.6%)
+    - CLIENT_LEO      : 6        (0.1%)
+  [CPU_Intensive] (Total: 10346)
+    - AP_LEO (Local)  : 5544     (53.6%)
+    - CLOUD_GEO       : 3686     (35.6%)
+    - FOG_MEO         : 560      (5.4%)
+    - CLIENT_LEO      : 556      (5.4%)
+  [Generic_Service] (Total: 11691)
+    - CLOUD_GEO       : 8688     (74.3%)
+    - AP_LEO (Local)  : 2972     (25.4%)
+    - CLIENT_LEO      : 31       (0.3%)
 ----------------------------------------------------------------------
 FAILURE ANALYSIS (Why were tasks rejected?):
-  - FDRL Target Exceeds Deadline       : 5645     (100.0% of failures)
+  - FDRL Target Exceeds Deadline       : 6695     (100.0% of failures)
 ======================================================================

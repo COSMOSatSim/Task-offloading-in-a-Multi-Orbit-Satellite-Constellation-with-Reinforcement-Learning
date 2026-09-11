@@ -1,31 +1,31 @@
 [EVAL] Summary:
-  FDRL: 89.95% avg completion, 0.3599 avg latency, 1.3317 p95 lat, 360.7794 avg energy
+  FDRL: 85.73% avg completion, 0.3742 avg latency, 1.3865 p95 lat, 375.5536 avg energy
 ======================================================================
 FDRL AGGREGATED DECISION ANALYSIS REPORT
 Files analyzed: 10
 ======================================================================
-Total Tasks Evaluated : 11930
-Overall Completion    : 90.03% (10740/11930)
+Total Tasks Evaluated : 11915
+Overall Completion    : 85.99% (10246/11915)
 ----------------------------------------------------------------------
 ACTION DISTRIBUTION (Where did FDRL send tasks?):
-  - AP_LEO (Local)    : 8166     (68.4%)
-  - CLIENT_LEO        : 3308     (27.7%)
-  - CLOUD_GEO         : 456      (3.8%)
+  - AP_LEO (Local)    : 6465     (54.3%)
+  - CLIENT_LEO        : 5395     (45.3%)
+  - CLOUD_GEO         : 45       (0.4%)
+  - FOG_MEO           : 10       (0.1%)
 ----------------------------------------------------------------------
 ACTION BREAKDOWN BY SERVICE TYPE:
-  [Generic_Service] (Total: 4711)
-    - AP_LEO (Local)  : 3077     (65.3%)
-    - CLIENT_LEO      : 1632     (34.6%)
-    - CLOUD_GEO       : 2        (0.0%)
-  [CPU_Intensive] (Total: 4237)
-    - AP_LEO (Local)  : 2864     (67.6%)
-    - CLIENT_LEO      : 1293     (30.5%)
-    - CLOUD_GEO       : 80       (1.9%)
-  [CPU_and_Data_Intensive] (Total: 2982)
-    - AP_LEO (Local)  : 2225     (74.6%)
-    - CLIENT_LEO      : 383      (12.8%)
-    - CLOUD_GEO       : 374      (12.5%)
+  [Generic_Service] (Total: 4699)
+    - CLIENT_LEO      : 2421     (51.5%)
+    - AP_LEO (Local)  : 2278     (48.5%)
+  [CPU_and_Data_Intensive] (Total: 2953)
+    - AP_LEO (Local)  : 1885     (63.8%)
+    - CLIENT_LEO      : 1013     (34.3%)
+    - CLOUD_GEO       : 45       (1.5%)
+    - FOG_MEO         : 10       (0.3%)
+  [CPU_Intensive] (Total: 4263)
+    - AP_LEO (Local)  : 2302     (54.0%)
+    - CLIENT_LEO      : 1961     (46.0%)
 ----------------------------------------------------------------------
 FAILURE ANALYSIS (Why were tasks rejected?):
-  - FDRL Target Exceeds Deadline       : 1190     (100.0% of failures)
+  - FDRL Target Exceeds Deadline       : 1669     (100.0% of failures)
 ======================================================================
