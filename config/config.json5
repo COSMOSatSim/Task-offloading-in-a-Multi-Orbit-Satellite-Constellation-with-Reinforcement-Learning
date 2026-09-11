@@ -54,8 +54,8 @@
     max: 1000,
   },
   Volume_size: {
-    min: 500,
-    max: 1000,
+    min: 5000,
+    max: 10000,
   },
   available_bandwidth: {
     min: 2150,
@@ -160,7 +160,7 @@
     target_update_freq: 30,         // Steps between target model updates
     local_training_steps: 50,      // Training steps per LEO per round
     num_training_rounds: 300,        // Total federated rounds
-    patience_limit: 30,              // Early stopping patience (rounds without improvement)
+    patience_limit: 100,              // Early stopping patience (rounds without improvement)
     
     // Hierarchy structure
     leo_per_meo: 4,                 // Number of LEO satellites per MEO cluster
@@ -169,7 +169,7 @@
     
     // Feature normalization ranges
     feature_ranges: {
-      image_size: [500, 1000],
+      image_size: [5000, 10000],
       d_cpu: [0.01, 1.0],
       d_net: [0.01, 1.0],
       deadline: [0, 20],
