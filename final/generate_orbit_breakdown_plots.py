@@ -42,8 +42,12 @@ def parse_text_report(filepath):
 def generate_stacked_bar_charts():
     rates = [2, 4, 6, 8, 10]
     models = [
-        # ("round_robin", "Round Robin Baseline"),
-        ("dqn_256", "DQN 256")
+        ("round_robin_orbit_breakdown", "Baseline Default"),
+        ("round_robin_orbit_breakdown_10xsize", "Baseline 10x Size"),
+        ("dqn_256_orbit_breakdown", "DQN 256 Default"),
+        ("dqn_256_time-priority_orbit_breakdown", "DQN Time Priority"),
+        ("dqn_256_orbit_breakdown_10xsize", "DQN 256 10x Size"),
+        ("dqn_256_time-priority_orbit_breakdown_10xsize", "DQN Time Priority 10x Size")
     ]
     
     all_data = []
@@ -53,7 +57,7 @@ def generate_stacked_bar_charts():
         for rate in rates:
             # Check different possible directory paths
             filenames_to_try = [
-                f"orbit_breakdown/{prefix}_orbit_breakdown_{rate}_reqs.csv"
+                f"orbit_breakdown/{prefix}_{rate}_reqs.csv"
             ]
             
             file_found = False
@@ -173,7 +177,7 @@ def generate_stacked_bar_charts():
     )
     
     plt.tight_layout()
-    plt.savefig("plots/plot_orbit_breakdown_stacked.png", bbox_inches="tight", dpi=300)
+    plt.savefig("plots/orbit_breakdowns/plot_orbit_breakdown_stacked.png", bbox_inches="tight", dpi=300)
     plt.close()
     
     # 5. Generate Overall Distribution Plot (Separate Figure)
@@ -244,10 +248,70 @@ def generate_stacked_bar_charts():
     )
     
     plt.tight_layout()
-    plt.savefig("plots/plot_orbit_breakdown_overall.png", bbox_inches="tight", dpi=300)
+    plt.savefig("plots/orbit_breakdowns/plot_orbit_breakdown_overall.png", bbox_inches="tight", dpi=300)
     plt.close()
 
-    print("Successfully generated stacked bar charts at plots/plot_orbit_breakdown_stacked.png and plots/plot_orbit_breakdown_overall.png")
+    # 6. Generate Individual Plots for Each Model
+    for model_name in models_list:
+        safe_name = model_name.replace(" ", "_").lower()
+        
+        # --- Individual Task Breakdown ---
+        fig_ind, axes_ind = plt.subplots(1, len(unique_tasks), figsize=(5 * len(unique_tasks), 5), sharey=True)
+        if len(unique_tasks) == 1:
+            axes_ind = [axes_ind]
+            
+        for j, task_type in enumerate(unique_tasks):
+            ax = axes_ind[j]
+            subset = combined_df[(combined_df["Model"] == model_name) & (combined_df["Task_Type"] == task_type)]
+            
+            if subset.empty:
+                ax.set_title(f"{task_type}")
+                ax.set_xticks(rates)
+                continue
+                
+            pivot_df = subset.pivot(index="Arrival Rate", columns="Action", values="Percentage").fillna(0)
+            for action_name in color_map:
+                if action_name not in pivot_df.columns:
+                    pivot_df[action_name] = 0
+            pivot_df = pivot_df[list(color_map.keys())]
+            
+            pivot_df.plot(kind="bar", stacked=True, ax=ax, color=[color_map[c] for c in pivot_df.columns], width=0.8, legend=False)
+            ax.set_title(f"{task_type}")
+            ax.set_xlabel("Arrival Rate (reqs/s)")
+            if j == 0:
+                ax.set_ylabel("Percentage (%)")
+            ax.set_ylim(0, 100)
+            ax.tick_params(axis="x", rotation=0)
+
+        fig_ind.legend(handles, color_map.keys(), loc="upper center", bbox_to_anchor=(0.5, 1.15), ncol=len(color_map), title="Target Orbit", fontsize="large", title_fontsize="x-large")
+        plt.tight_layout()
+        plt.savefig(f"plots/orbit_breakdowns/plot_orbit_breakdown_stacked_{safe_name}.png", bbox_inches="tight", dpi=300)
+        plt.close(fig_ind)
+
+        # --- Individual Overall Breakdown ---
+        fig_ind_ov, ax_ind_ov = plt.subplots(figsize=(5, 5))
+        subset_ov = overall_df[overall_df["Model"] == model_name]
+        
+        if not subset_ov.empty:
+            pivot_df_ov = subset_ov.pivot(index="Arrival Rate", columns="Action", values="Percentage").fillna(0)
+            for action_name in color_map:
+                if action_name not in pivot_df_ov.columns:
+                    pivot_df_ov[action_name] = 0
+            pivot_df_ov = pivot_df_ov[list(color_map.keys())]
+            
+            pivot_df_ov.plot(kind="bar", stacked=True, ax=ax_ind_ov, color=[color_map[c] for c in pivot_df_ov.columns], width=0.8, legend=False)
+            ax_ind_ov.set_title(f"{model_name} (Overall)")
+            ax_ind_ov.set_xlabel("Arrival Rate (reqs/s)")
+            ax_ind_ov.set_ylabel("Percentage (%)")
+            ax_ind_ov.set_ylim(0, 100)
+            ax_ind_ov.tick_params(axis="x", rotation=0)
+
+        fig_ind_ov.legend(handles, color_map.keys(), loc="upper center", bbox_to_anchor=(0.5, 1.15), ncol=len(color_map), title="Target Orbit", fontsize="large", title_fontsize="x-large")
+        plt.tight_layout()
+        plt.savefig(f"plots/orbit_breakdowns/plot_orbit_breakdown_overall_{safe_name}.png", bbox_inches="tight", dpi=300)
+        plt.close(fig_ind_ov)
+
+    print("Successfully generated all combined and individual stacked bar charts")
 
 if __name__ == "__main__":
     generate_stacked_bar_charts()

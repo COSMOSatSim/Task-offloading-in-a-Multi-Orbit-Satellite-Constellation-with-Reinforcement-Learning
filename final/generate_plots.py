@@ -1,22 +1,18 @@
+import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
 
-
-def generate_plots():
+def generate_plots_for_config(algorithms, out_dir):
+    os.makedirs(out_dir, exist_ok=True)
     rates = [2, 4, 6, 8, 10]
     metrics_list = []
-    
-    algorithms = [
-        ("baseline", "Round Robin Baseline"),
-        ("dqn_256", "DQN 256")
-    ]
 
     # 1. Read and aggregate data
     for prefix, label in algorithms:
         for rate in rates:
-            filename = f"./data/{prefix}_detailed_{rate}_reqs.csv"
+            filename = f"./data/{prefix}_{rate}_reqs.csv"
                 
             try:
                 df = pd.read_csv(filename)
@@ -65,14 +61,34 @@ def generate_plots():
     # 2. Configure plotting style
     # Define fixed task colors to ensure consistency across plots
     sns.set_theme(style="whitegrid")
-    palette = {
+    base_palette = {
         "DQN 256": "blue", 
+        "DQN 256 10x Image": "blue",
+        "DQN 256 Time Priority": "blue",
+        "DQN 256 Time Priority 10x Image": "blue",
         "Round Robin Baseline": "green",
+        "Round Robin Baseline 10x Size": "green",
         "CPU_Intensive": "#1f77b4",
         "CPU_and_Data_Intensive": "#ff7f0e",
         "Generic_Service": "#2ca02c",
         "Batch": "#d62728"
     }
+
+    comparison_palette = {
+        "DQN 256": "blue", 
+        "DQN 256 10x Image": "cyan",
+        "DQN 256 Time Priority": "purple",
+        "DQN 256 Time Priority 10x Image": "magenta",
+        "Round Robin Baseline": "green",
+        "Round Robin Baseline 10x Size": "#00FF00",
+        "CPU_Intensive": "#1f77b4",
+        "CPU_and_Data_Intensive": "#ff7f0e",
+        "Generic_Service": "#2ca02c",
+        "Batch": "#d62728"
+    }
+
+    # Automatically swap to comparison palette if plotting more than one algorithm
+    palette = comparison_palette if len(algorithms) > 1 else base_palette
 
     # 3. Generate Plots (Seaborn's lineplot automatically adds 95% CI bands when there are multiple observations per x-value)
     
@@ -85,7 +101,7 @@ def generate_plots():
     plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0, top=1.0)
-    plt.savefig("plots/plot_success_rate.png", bbox_inches="tight", dpi=300)
+    plt.savefig(f"{out_dir}/plot_success_rate.png", bbox_inches="tight", dpi=300)
     plt.close()
 
     # Plot 2: 95th Percentile Latency
@@ -97,7 +113,7 @@ def generate_plots():
     plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0)
-    plt.savefig("plots/plot_p95_response_time.png", bbox_inches="tight", dpi=300)
+    plt.savefig(f"{out_dir}/plot_p95_response_time.png", bbox_inches="tight", dpi=300)
     plt.close()
 
     # Plot 3: Avg Latency
@@ -109,7 +125,7 @@ def generate_plots():
     plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0)
-    plt.savefig("plots/plot_avg_response_time.png", bbox_inches="tight", dpi=300)
+    plt.savefig(f"{out_dir}/plot_avg_response_time.png", bbox_inches="tight", dpi=300)
     plt.close()
 
     # Plot 4: Avg Energy
@@ -121,24 +137,33 @@ def generate_plots():
     plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0)
-    plt.savefig("plots/plot_avg_energy.png", bbox_inches="tight", dpi=300)
+    plt.savefig(f"{out_dir}/plot_avg_energy.png", bbox_inches="tight", dpi=300)
     plt.close()
 
     for rate in rates:
-        # Load and label DQN data
-        df_dqn = pd.read_csv(f"./data/dqn_256_detailed_{rate}_reqs.csv")
-        df_dqn["Algorithm"] = "DQN 256"
+        df_list = []
+        for prefix, label in algorithms:
+            filename = f"./data/{prefix}_{rate}_reqs.csv"
+            if not os.path.exists(filename):
+                print(f"Error: Missing file {filename}. Skipping.")
+                continue
+            print(f"Loading data for {label} at {rate} reqs/s...")
+            df = pd.read_csv(filename)
+            df["Algorithm"] = label
+            df_list.append(df)
         
-        # Load and label Round Robin data
-        df_base = pd.read_csv(f"./data/baseline_detailed_{rate}_reqs.csv")
-        df_base["Algorithm"] = "Round Robin Baseline"
-        
-        # Combine and filter for successful tasks
-        combined_df = pd.concat([df_dqn, df_base])
+        if not df_list:
+            continue
+            
+        combined_df = pd.concat(df_list)
         success_df = combined_df[combined_df["success"] == 1]
         
-        # --- #
-
+        # Keep variables mapped for downstream scatterplots (5b/5c)
+        df_base = df_list[0]
+        df_dqn = df_list[1] if len(df_list) > 1 else df_base
+        
+        
+        '''
         # Plot 5: Latency vs Energy Scatter for all request rates (Comparison)
         plt.figure(figsize=(8, 6))
         # Use hue to color code by Algorithm
@@ -153,7 +178,7 @@ def generate_plots():
         plt.xlabel("Latency (s)")
         plt.ylabel("Energy Consumption (J)")
         plt.grid(True, linestyle="--", alpha=0.6)
-        plt.savefig(f"plots/plot_latency_vs_energy_{rate}_reqs_comparison.png", bbox_inches="tight", dpi=300)
+        plt.savefig(f"{out_dir}/plot_latency_vs_energy_{rate}_reqs_comparison.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Filter successful tasks
@@ -181,7 +206,7 @@ def generate_plots():
         plt.ylabel("Energy Consumption (J)")
         plt.legend(title="Task Type")
         plt.grid(True, linestyle="--", alpha=0.6)
-        plt.savefig(f"plots/plot_latency_vs_energy_{rate}_reqs_tasktype_baseline.png", bbox_inches="tight", dpi=300)
+        plt.savefig(f"{out_dir}/plot_latency_vs_energy_{rate}_reqs_tasktype_baseline.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Plot 5c: Latency vs Energy by TASK TYPE - DQN
@@ -199,8 +224,9 @@ def generate_plots():
         plt.ylabel("Energy Consumption (J)")
         plt.legend(title="Task Type")
         plt.grid(True, linestyle="--", alpha=0.6)
-        plt.savefig(f"plots/plot_latency_vs_energy_{rate}_reqs_tasktype_dqn.png", bbox_inches="tight", dpi=300)
+        plt.savefig(f"{out_dir}/plot_latency_vs_energy_{rate}_reqs_tasktype_dqn.png", bbox_inches="tight", dpi=300)
         plt.close()
+        '''
 
         # Plot 6: Average Latency by Task Type
         plt.figure(figsize=(8, 6))
@@ -211,7 +237,7 @@ def generate_plots():
         plt.ylabel("Latency (s)")
         plt.xlabel("Task Type")
         plt.xticks(rotation=15)
-        plt.savefig(f"plots/plot_latency_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
+        plt.savefig(f"{out_dir}/plot_latency_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Plot 6: Average energy consumption by Task Type
@@ -223,7 +249,7 @@ def generate_plots():
         plt.ylabel("Energy Consumption (J)")
         plt.xlabel("Task Type")
         plt.xticks(rotation=15)
-        plt.savefig(f"plots/plot_energy_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
+        plt.savefig(f"{out_dir}/plot_energy_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Plot 9: Success Rate per Task Type Comparison
@@ -249,7 +275,7 @@ def generate_plots():
         plt.legend(title="Algorithm")
         plt.grid(True, linestyle="--", alpha=0.6)
         plt.xticks(rotation=15)
-        plt.savefig(f"plots/plot_success_rate_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
+        plt.savefig(f"{out_dir}/plot_success_rate_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Plot 10: Rolling Success Rate Over Time
@@ -270,7 +296,7 @@ def generate_plots():
         plt.ylim(0, 105)
         plt.xlim(0, 300)
         plt.grid(True, linestyle="--", alpha=0.6)
-        plt.savefig(f"plots/plot_rolling_success_time_{rate}_reqs.png", bbox_inches="tight", dpi=300)
+        plt.savefig(f"{out_dir}/plot_rolling_success_time_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
         # Plot 11: Rolling Energy Over Time
@@ -291,10 +317,27 @@ def generate_plots():
         plt.ylim(0, rolling_energy["Energy (J)"].max() * 1.1)
         plt.xlim(0, 300)
         plt.grid(True, linestyle="--", alpha=0.6)
-        plt.savefig(f"plots/plot_rolling_energy_time_{rate}_reqs.png", bbox_inches="tight", dpi=300)
+        plt.savefig(f"{out_dir}/plot_rolling_energy_time_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
     print("Successfully generated a lot of plot images in the current directory :)")
 
 if __name__ == "__main__":
-    generate_plots()
+    configs = [
+        # Single plots
+        ([("baseline_detailed", "Round Robin Baseline")], "plots/baseline/default"),
+        ([("baseline_detailed_10xsize", "Round Robin Baseline 10x Size")], "plots/baseline/10xsize"),
+        ([("dqn_256_detailed", "DQN 256")], "plots/dqn256/default"),
+        ([("dqn_256_time-priority_detailed", "DQN 256 Time Priority")], "plots/dqn256/time-priority"),
+        ([("dqn_256_detailed_10ximage", "DQN 256 10x Image")], "plots/dqn256/10xsize"),
+        ([("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image")], "plots/dqn256/time-priority_10xsize"),
+        
+        # Comparison plots (Uses 'comparisons/' folder)
+        ([("baseline_detailed", "Round Robin Baseline"), ("baseline_detailed_10xsize", "Round Robin Baseline 10x Size")], "comparisons/baseline_def_vs_10x"),
+        ([("dqn_256_detailed", "DQN 256"), ("dqn_256_time-priority_detailed", "DQN 256 Time Priority")], "comparisons/dqn_def_vs_time"),
+        ([("dqn_256_detailed", "DQN 256"), ("dqn_256_detailed_10ximage", "DQN 256 10x Image")], "comparisons/dqn_def_vs_10x"),
+        ([("dqn_256_time-priority_detailed", "DQN 256 Time Priority"), ("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image")], "comparisons/dqn_time_vs_time10x"),
+    ]
+    
+    for algorithms, out_dir in configs:
+        generate_plots_for_config(algorithms, out_dir)
