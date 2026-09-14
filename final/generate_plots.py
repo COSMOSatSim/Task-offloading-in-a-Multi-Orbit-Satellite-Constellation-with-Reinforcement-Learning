@@ -338,6 +338,7 @@ if __name__ == "__main__":
         ([("dqn_256_detailed", "DQN 256"), ("dqn_256_time-priority_detailed", "DQN 256 Time Priority")], "comparisons/dqn_def_vs_time"),
         ([("dqn_256_detailed", "DQN 256"), ("dqn_256_detailed_10ximage", "DQN 256 10x Image")], "comparisons/dqn_def_vs_10x"),
         ([("dqn_256_time-priority_detailed", "DQN 256 Time Priority"), ("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image")], "comparisons/dqn_time_vs_time10x"),
+        ([("dqn_256_detailed_10ximage", "DQN 256 10x Image"), ("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image")], "comparisons/dqn_10x_vs_time10x"),
     ]
     
     for algorithms, out_dir in configs:
