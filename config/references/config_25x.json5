@@ -134,33 +134,25 @@
   // FDRL Configuration
   federated_learning: {
     // Enablement flags
-    enabled: true,                   // Master switch for FDRL
+    enabled: false,                   // Master switch for FDRL
     training_mode: true,            // Enable training data collection
     
-    experience_collection_buffer_capacity: 1000000,  // Global experience collection buffer
-
     // Model architecture
     model_path: "models/dqn_global.pth",
     input_size: 23,                  // Number of state features
     hidden_size: 256,                // Hidden layer size
     output_size: 4,                  // Number of actions (SELF, LEO, MEO, GEO)
     
-    // DQN hyperparameters
-    learning_rate: 0.001,
+    //Hyperparameters
+    learning_rate: 0.0001,
     gamma: 0.99,                     // Discount factor
     batch_size: 64,
-    replay_buffer_capacity: 50000, // Per-LEO buffer
-    
-    // Exploration parameters
-    epsilon_start: 1.0,              // Initial exploration rate
-    epsilon_min: 0.01,              // Minimum exploration rate
-    epsilon_decay: 0.995,           // Exploration decay per experience
+    replay_buffer_capacity: 10000,
     
     // Training parameters
-    target_update_freq: 30,         // Steps between target model updates
     local_training_steps: 50,      // Training steps per LEO per round
     num_training_rounds: 300,        // Total federated rounds
-    patience_limit: 100,              // Early stopping patience (rounds without improvement)
+    patience_limit: 75,              // Early stopping patience (rounds without improvement)
     
     // Hierarchy structure
     leo_per_meo: 4,                 // Number of LEO satellites per MEO cluster
@@ -169,7 +161,7 @@
     
     // Feature normalization ranges
     feature_ranges: {
-      image_size: [12500, 25000],
+      image_size: [500, 1000],
       d_cpu: [0.01, 1.0],
       d_net: [0.01, 1.0],
       deadline: [0, 20],
@@ -183,7 +175,6 @@
     // 100 seeds will generate ~11,200 experiences, giving each LEO ~280 experiences.
     // 500 seeds will generate ~56,000 experiences, giving each LEO ~1,400 experiences.
     training_seed_range: [10, 110],
-    //training_seed_range: [10, 11],
     
     // 10 seeds to prove the model's performance is statistically stable
     evaluation_seeds: [600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500],
@@ -200,5 +191,10 @@
     // These override the main seed when in FDRL mode
     fdrl_training_seed: 10,
     fdrl_evaluation_seed: 99
+  },
+  
+  // Baseline Heuristic Configuration ROUND ROIBIN
+  baseline_heuristic: {
+    enabled: true,
   }
 }
