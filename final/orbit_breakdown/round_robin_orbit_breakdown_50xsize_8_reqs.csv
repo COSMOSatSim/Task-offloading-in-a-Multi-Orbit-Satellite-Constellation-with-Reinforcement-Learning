@@ -1,0 +1,39 @@
+[EVAL] Summary:
+  BASELINE: 19.71% completion, 0.7830 avg lat, 3.2912 p95 lat, 351.4542 energy/success
+======================================================================
+BASELINE AGGREGATED DECISION ANALYSIS REPORT
+Files analyzed: 10
+======================================================================
+Total Tasks Evaluated : 23919
+Overall Completion    : 19.86% (4750/23919)
+----------------------------------------------------------------------
+ACTION DISTRIBUTION (Where did BASELINE send tasks?):
+  - CLOUD_GEO         : 8014     (33.5%)
+  - FOG_MEO           : 7984     (33.4%)
+  - CLIENT_LEO        : 7058     (29.5%)
+  - AP_LEO            : 863      (3.6%)
+----------------------------------------------------------------------
+ACTION BREAKDOWN BY SERVICE TYPE:
+  [CPU_and_Data_Intensive] (Total: 6044)
+    - CLOUD_GEO       : 2058     (34.1%)
+    - FOG_MEO         : 1998     (33.1%)
+    - CLIENT_LEO      : 1764     (29.2%)
+    - AP_LEO          : 224      (3.7%)
+  [CPU_Intensive] (Total: 8284)
+    - FOG_MEO         : 2791     (33.7%)
+    - CLOUD_GEO       : 2758     (33.3%)
+    - CLIENT_LEO      : 2445     (29.5%)
+    - AP_LEO          : 290      (3.5%)
+  [Generic_Service] (Total: 9591)
+    - CLOUD_GEO       : 3198     (33.3%)
+    - FOG_MEO         : 3195     (33.3%)
+    - CLIENT_LEO      : 2849     (29.7%)
+    - AP_LEO          : 349      (3.6%)
+----------------------------------------------------------------------
+FAILURE ANALYSIS (Why were tasks rejected?):
+  - No Candidates in Target Layer      : 15890    (82.9% of failures)
+  - Invalid orbitalSunset              : 2798     (14.6% of failures)
+  - Baseline Target Exceeds Deadline   : 467      (2.4% of failures)
+  - Insufficient Energy Budget         : 9        (0.0% of failures)
+  - Baseline Target Exceeds Sunset     : 5        (0.0% of failures)
+======================================================================
