@@ -63,11 +63,17 @@ def generate_plots_for_config(algorithms, out_dir):
     sns.set_theme(style="whitegrid")
     base_palette = {
         "DQN 256": "blue", 
-        "DQN 256 10x Image": "blue",
-        "DQN 256 Time Priority": "blue",
-        "DQN 256 Time Priority 10x Image": "blue",
+        "DQN 256 10x Image": "cyan",
+        "DQN 256 25x Image": "orange",
+        "DQN 256 50x Image": "saddlebrown",
+        "DQN 256 Time Priority": "purple",
+        "DQN 256 Time Priority 10x Image": "magenta",
+        "DQN 256 Time Priority 25x Image": "red",
+        "DQN 256 Time Priority 50x Image": "pink",
         "Round Robin Baseline": "green",
-        "Round Robin Baseline 10x Size": "green",
+        "Round Robin Baseline 10x Size": "lime",
+        "Round Robin Baseline 25x Size": "darkgoldenrod",
+        "Round Robin Baseline 50x Size": "teal",
         "CPU_Intensive": "#1f77b4",
         "CPU_and_Data_Intensive": "#ff7f0e",
         "Generic_Service": "#2ca02c",
@@ -77,10 +83,16 @@ def generate_plots_for_config(algorithms, out_dir):
     comparison_palette = {
         "DQN 256": "blue", 
         "DQN 256 10x Image": "cyan",
+        "DQN 256 25x Image": "orange",
+        "DQN 256 50x Image": "saddlebrown",
         "DQN 256 Time Priority": "purple",
         "DQN 256 Time Priority 10x Image": "magenta",
+        "DQN 256 Time Priority 25x Image": "red",
+        "DQN 256 Time Priority 50x Image": "pink",
         "Round Robin Baseline": "green",
-        "Round Robin Baseline 10x Size": "#00FF00",
+        "Round Robin Baseline 10x Size": "lime",
+        "Round Robin Baseline 25x Size": "darkgoldenrod",
+        "Round Robin Baseline 50x Size": "teal",
         "CPU_Intensive": "#1f77b4",
         "CPU_and_Data_Intensive": "#ff7f0e",
         "Generic_Service": "#2ca02c",
@@ -101,6 +113,7 @@ def generate_plots_for_config(algorithms, out_dir):
     plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0, top=1.0)
+    plt.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
     plt.savefig(f"{out_dir}/plot_success_rate.png", bbox_inches="tight", dpi=300)
     plt.close()
 
@@ -113,6 +126,7 @@ def generate_plots_for_config(algorithms, out_dir):
     plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0)
+    plt.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
     plt.savefig(f"{out_dir}/plot_p95_response_time.png", bbox_inches="tight", dpi=300)
     plt.close()
 
@@ -125,6 +139,7 @@ def generate_plots_for_config(algorithms, out_dir):
     plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0)
+    plt.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
     plt.savefig(f"{out_dir}/plot_avg_response_time.png", bbox_inches="tight", dpi=300)
     plt.close()
 
@@ -137,6 +152,7 @@ def generate_plots_for_config(algorithms, out_dir):
     plt.xlabel("Arrival Rate (requests)")
     plt.xlim(2, 10)
     plt.ylim(bottom=0.0)
+    plt.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
     plt.savefig(f"{out_dir}/plot_avg_energy.png", bbox_inches="tight", dpi=300)
     plt.close()
 
@@ -162,7 +178,6 @@ def generate_plots_for_config(algorithms, out_dir):
         df_base = df_list[0]
         df_dqn = df_list[1] if len(df_list) > 1 else df_base
         
-        
         '''
         # Plot 5: Latency vs Energy Scatter for all request rates (Comparison)
         plt.figure(figsize=(8, 6))
@@ -178,6 +193,7 @@ def generate_plots_for_config(algorithms, out_dir):
         plt.xlabel("Latency (s)")
         plt.ylabel("Energy Consumption (J)")
         plt.grid(True, linestyle="--", alpha=0.6)
+        plt.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
         plt.savefig(f"{out_dir}/plot_latency_vs_energy_{rate}_reqs_comparison.png", bbox_inches="tight", dpi=300)
         plt.close()
 
@@ -204,7 +220,7 @@ def generate_plots_for_config(algorithms, out_dir):
         plt.title(f"Latency vs Energy by Task Type - Baseline ({rate} req/s)")
         plt.xlabel("Latency (s)")
         plt.ylabel("Energy Consumption (J)")
-        plt.legend(title="Task Type")
+        plt.legend(title="Task Type", bbox_to_anchor=(1.05, 1), loc="upper left")
         plt.grid(True, linestyle="--", alpha=0.6)
         plt.savefig(f"{out_dir}/plot_latency_vs_energy_{rate}_reqs_tasktype_baseline.png", bbox_inches="tight", dpi=300)
         plt.close()
@@ -222,7 +238,7 @@ def generate_plots_for_config(algorithms, out_dir):
         plt.title(f"Latency vs Energy by Task Type - DQN ({rate} req/s)")
         plt.xlabel("Latency (s)")
         plt.ylabel("Energy Consumption (J)")
-        plt.legend(title="Task Type")
+        plt.legend(title="Task Type", bbox_to_anchor=(1.05, 1), loc="upper left")
         plt.grid(True, linestyle="--", alpha=0.6)
         plt.savefig(f"{out_dir}/plot_latency_vs_energy_{rate}_reqs_tasktype_dqn.png", bbox_inches="tight", dpi=300)
         plt.close()
@@ -237,6 +253,7 @@ def generate_plots_for_config(algorithms, out_dir):
         plt.ylabel("Latency (s)")
         plt.xlabel("Task Type")
         plt.xticks(rotation=15)
+        plt.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
         plt.savefig(f"{out_dir}/plot_latency_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
@@ -249,6 +266,7 @@ def generate_plots_for_config(algorithms, out_dir):
         plt.ylabel("Energy Consumption (J)")
         plt.xlabel("Task Type")
         plt.xticks(rotation=15)
+        plt.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
         plt.savefig(f"{out_dir}/plot_energy_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
@@ -272,7 +290,7 @@ def generate_plots_for_config(algorithms, out_dir):
         plt.xlabel("Task Type")
         plt.ylabel("Success Rate (%)")
         plt.ylim(0, 105)
-        plt.legend(title="Algorithm")
+        plt.legend(title="Algorithm", bbox_to_anchor=(1.05, 1), loc="upper left")
         plt.grid(True, linestyle="--", alpha=0.6)
         plt.xticks(rotation=15)
         plt.savefig(f"{out_dir}/plot_success_rate_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
@@ -296,6 +314,7 @@ def generate_plots_for_config(algorithms, out_dir):
         plt.ylim(0, 105)
         plt.xlim(0, 300)
         plt.grid(True, linestyle="--", alpha=0.6)
+        plt.legend(title="Algorithm", bbox_to_anchor=(1.05, 1), loc="upper left")
         plt.savefig(f"{out_dir}/plot_rolling_success_time_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
@@ -317,6 +336,7 @@ def generate_plots_for_config(algorithms, out_dir):
         plt.ylim(0, rolling_energy["Energy (J)"].max() * 1.1)
         plt.xlim(0, 300)
         plt.grid(True, linestyle="--", alpha=0.6)
+        plt.legend(title="Algorithm", bbox_to_anchor=(1.05, 1), loc="upper left")
         plt.savefig(f"{out_dir}/plot_rolling_energy_time_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
@@ -325,20 +345,44 @@ def generate_plots_for_config(algorithms, out_dir):
 if __name__ == "__main__":
     configs = [
         # Single plots
-        ([("baseline_detailed", "Round Robin Baseline")], "plots/baseline/default"),
-        ([("baseline_detailed_10xsize", "Round Robin Baseline 10x Size")], "plots/baseline/10xsize"),
-        ([("dqn_256_detailed", "DQN 256")], "plots/dqn256/default"),
-        ([("dqn_256_time-priority_detailed", "DQN 256 Time Priority")], "plots/dqn256/time-priority"),
-        ([("dqn_256_detailed_10ximage", "DQN 256 10x Image")], "plots/dqn256/10xsize"),
-        ([("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image")], "plots/dqn256/time-priority_10xsize"),
+        # ([("baseline_detailed", "Round Robin Baseline")], "plots/baseline/default"),
+        # ([("baseline_detailed_10xsize", "Round Robin Baseline 10x Size")], "plots/baseline/10xsize"),
+        # ([("dqn_256_detailed", "DQN 256")], "plots/dqn256/default"),
+        # ([("dqn_256_time-priority_detailed", "DQN 256 Time Priority")], "plots/dqn256/time-priority"),
+        # ([("dqn_256_detailed_10ximage", "DQN 256 10x Image")], "plots/dqn256/10xsize"),
+        # ([("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image")], "plots/dqn256/time-priority_10xsize"),
         
-        # Comparison plots (Uses 'comparisons/' folder)
-        ([("baseline_detailed", "Round Robin Baseline"), ("dqn_256_detailed", "DQN 256")], "comparisons/baseline_def_vs_dqn_def"),
-        ([("baseline_detailed", "Round Robin Baseline"), ("baseline_detailed_10xsize", "Round Robin Baseline 10x Size")], "comparisons/baseline_def_vs_10x"),
-        ([("dqn_256_detailed", "DQN 256"), ("dqn_256_time-priority_detailed", "DQN 256 Time Priority")], "comparisons/dqn_def_vs_time"),
-        ([("dqn_256_detailed", "DQN 256"), ("dqn_256_detailed_10ximage", "DQN 256 10x Image")], "comparisons/dqn_def_vs_10x"),
-        ([("dqn_256_time-priority_detailed", "DQN 256 Time Priority"), ("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image")], "comparisons/dqn_time_vs_time10x"),
-        ([("dqn_256_detailed_10ximage", "DQN 256 10x Image"), ("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image")], "comparisons/dqn_10x_vs_time10x"),
+        # Scaling Comparisons (All variations of a single type)
+        ([("baseline_detailed", "Round Robin Baseline"), ("baseline_detailed_10xsize", "Round Robin Baseline 10x Size"), ("baseline_detailed_25xsize", "Round Robin Baseline 25x Size"), ("baseline_detailed_50xsize", "Round Robin Baseline 50x Size")], "comparisons/all_baselines"),
+        
+        ([("dqn_256_detailed", "DQN 256"), ("dqn_256_detailed_10ximage", "DQN 256 10x Image"), ("dqn_256_detailed_25ximage", "DQN 256 25x Image"), ("dqn_256_detailed_50ximage", "DQN 256 50x Image")], "comparisons/all_dqn_normal"),
+        
+        ([("dqn_256_time-priority_detailed", "DQN 256 Time Priority"), ("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image"), ("dqn_256_time-priority_detailed_25ximage", "DQN 256 Time Priority 25x Image"), ("dqn_256_time-priority_detailed_50ximage", "DQN 256 Time Priority 50x Image")], "comparisons/all_dqn_time"),
+
+        # Cross-Comparisons (Baseline vs Normal vs Time Priority at specific scales)
+        ([("baseline_detailed", "Round Robin Baseline"), ("dqn_256_detailed", "DQN 256"), ("dqn_256_time-priority_detailed", "DQN 256 Time Priority")], "comparisons/cross_compare_normal"),
+        
+        ([("baseline_detailed_10xsize", "Round Robin Baseline 10x Size"), ("dqn_256_detailed_10ximage", "DQN 256 10x Image"), ("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image")], "comparisons/cross_compare_10x"),
+        
+        ([("baseline_detailed_25xsize", "Round Robin Baseline 25x Size"), ("dqn_256_detailed_25ximage", "DQN 256 25x Image"), ("dqn_256_time-priority_detailed_25ximage", "DQN 256 Time Priority 25x Image")], "comparisons/cross_compare_25x"),
+        
+        ([("baseline_detailed_50xsize", "Round Robin Baseline 50x Size"), ("dqn_256_detailed_50ximage", "DQN 256 50x Image"), ("dqn_256_time-priority_detailed_50ximage", "DQN 256 Time Priority 50x Image")], "comparisons/cross_compare_50x"),
+
+        # ALL Algorithms at once (Mega-plot)
+        ([
+            ("baseline_detailed", "Round Robin Baseline"), 
+            ("baseline_detailed_10xsize", "Round Robin Baseline 10x Size"), 
+            ("baseline_detailed_25xsize", "Round Robin Baseline 25x Size"), 
+            ("baseline_detailed_50xsize", "Round Robin Baseline 50x Size"),
+            ("dqn_256_detailed", "DQN 256"), 
+            ("dqn_256_detailed_10ximage", "DQN 256 10x Image"), 
+            ("dqn_256_detailed_25ximage", "DQN 256 25x Image"), 
+            ("dqn_256_detailed_50ximage", "DQN 256 50x Image"),
+            ("dqn_256_time-priority_detailed", "DQN 256 Time Priority"), 
+            ("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image"), 
+            ("dqn_256_time-priority_detailed_25ximage", "DQN 256 Time Priority 25x Image"), 
+            ("dqn_256_time-priority_detailed_50ximage", "DQN 256 Time Priority 50x Image")
+        ], "comparisons/all_algorithms_mega_plot"),
     ]
     
     for algorithms, out_dir in configs:
