@@ -1,0 +1,36 @@
+[EVAL] Summary:
+  FDRL: 75.86% avg completion, 0.6217 avg latency, 2.6985 p95 lat, 380.3303 avg energy
+(.venv) chris@depay:~/Documents/GitHub/SECMotionModell$ python scripts/analyze_decisions.py --aggregate --type fdrl
+======================================================================
+FDRL AGGREGATED DECISION ANALYSIS REPORT
+Files analyzed: 10
+======================================================================
+Total Tasks Evaluated : 23590
+Overall Completion    : 77.01% (18166/23590)
+----------------------------------------------------------------------
+ACTION DISTRIBUTION (Where did FDRL send tasks?):
+  - AP_LEO (Local)    : 13037    (55.3%)
+  - CLIENT_LEO        : 9594     (40.7%)
+  - CLOUD_GEO         : 765      (3.2%)
+  - FOG_MEO           : 194      (0.8%)
+----------------------------------------------------------------------
+ACTION BREAKDOWN BY SERVICE TYPE:
+  [CPU_Intensive] (Total: 8335)
+    - AP_LEO (Local)  : 4615     (55.4%)
+    - CLIENT_LEO      : 3431     (41.2%)
+    - CLOUD_GEO       : 245      (2.9%)
+    - FOG_MEO         : 44       (0.5%)
+  [CPU_and_Data_Intensive] (Total: 5910)
+    - AP_LEO (Local)  : 3802     (64.3%)
+    - CLIENT_LEO      : 1614     (27.3%)
+    - CLOUD_GEO       : 491      (8.3%)
+    - FOG_MEO         : 3        (0.1%)
+  [Generic_Service] (Total: 9345)
+    - AP_LEO (Local)  : 4620     (49.4%)
+    - CLIENT_LEO      : 4549     (48.7%)
+    - FOG_MEO         : 147      (1.6%)
+    - CLOUD_GEO       : 29       (0.3%)
+----------------------------------------------------------------------
+FAILURE ANALYSIS (Why were tasks rejected?):
+  - FDRL Target Exceeds Deadline       : 5424     (100.0% of failures)
+======================================================================
