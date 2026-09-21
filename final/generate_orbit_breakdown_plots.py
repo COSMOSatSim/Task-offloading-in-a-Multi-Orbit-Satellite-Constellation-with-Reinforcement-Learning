@@ -44,10 +44,17 @@ def generate_stacked_bar_charts():
     models = [
         ("round_robin_orbit_breakdown", "Baseline Default"),
         ("round_robin_orbit_breakdown_10xsize", "Baseline 10x Size"),
+        ("round_robin_orbit_breakdown_25xsize", "Baseline 25x Size"),
+        ("round_robin_orbit_breakdown_50xsize", "Baseline 50x Size"),
         ("dqn_256_orbit_breakdown", "DQN 256 Default"),
         ("dqn_256_time-priority_orbit_breakdown", "DQN Time Priority"),
         ("dqn_256_orbit_breakdown_10xsize", "DQN 256 10x Size"),
-        ("dqn_256_time-priority_orbit_breakdown_10xsize", "DQN Time Priority 10x Size")
+        ("dqn_256_time-priority_orbit_breakdown_10xsize", "DQN Time Priority 10x Size"),
+        ("dqn_256_orbit_breakdown_25xsize", "DQN 256 25x Size"),
+        ("dqn_256_time-priority_orbit_breakdown_25xsize", "DQN Time Priority 25x Size"),
+        ("dqn_256_orbit_breakdown_50xsize", "DQN 256 50x Size"),
+        ("dqn_256_time-priority_orbit_breakdown_50xsize", "DQN Time Priority 50x Size"),
+
     ]
     
     all_data = []
