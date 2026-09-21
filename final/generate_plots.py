@@ -359,6 +359,14 @@ if __name__ == "__main__":
         
         ([("dqn_256_time-priority_detailed", "DQN 256 Time Priority"), ("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image"), ("dqn_256_time-priority_detailed_25ximage", "DQN 256 Time Priority 25x Image"), ("dqn_256_time-priority_detailed_50ximage", "DQN 256 Time Priority 50x Image")], "comparisons/all_dqn_time"),
 
+        ([("dqn_256_detailed", "DQN 256"), ("dqn_256_time-priority_detailed", "DQN 256 Time Priority"), ("baseline_detailed", "Round Robin Baseline")], "comparisons/dqn_normal_vs_time"),
+
+        ([("dqn_256_detailed_10ximage", "DQN 256 10x Image"), ("dqn_256_time-priority_detailed_10ximage", "DQN 256 Time Priority 10x Image"), ("baseline_detailed_10xsize", "Round Robin Baseline 10x Size")], "comparisons/dqn_normal_vs_time_10x"),
+
+        ([("dqn_256_detailed_25ximage", "DQN 256 25x Image"), ("dqn_256_time-priority_detailed_25ximage", "DQN 256 Time Priority 25x Image"), ("baseline_detailed_25xsize", "Round Robin Baseline 25x Size")], "comparisons/dqn_normal_vs_time_25x"),
+
+        ([("dqn_256_detailed_50ximage", "DQN 256 50x Image"), ("dqn_256_time-priority_detailed_50ximage", "DQN 256 Time Priority 50x Image"), ("baseline_detailed_50xsize", "Round Robin Baseline 50x Size")], "comparisons/dqn_normal_vs_time_50x"),
+
         # Cross-Comparisons (Baseline vs Normal vs Time Priority at specific scales)
         ([("baseline_detailed", "Round Robin Baseline"), ("dqn_256_detailed", "DQN 256"), ("dqn_256_time-priority_detailed", "DQN 256 Time Priority")], "comparisons/cross_compare_normal"),
         
