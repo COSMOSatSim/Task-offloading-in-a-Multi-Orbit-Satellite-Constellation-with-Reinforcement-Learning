@@ -300,7 +300,55 @@ def generate_plots_for_config(algorithms, out_dir):
         plt.savefig(f"{out_dir}/plot_latency_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
         plt.close()
 
-        # Plot 6: Average energy consumption by Task Type
+        # Plot 6b: 95th Percentile Latency by Task Type
+        plt.figure(figsize=(8, 6))
+        ax = sns.barplot(data=success_df, x="task_type", y="latency", hue="Algorithm", 
+                    palette=palette, 
+                    order=plot_order,
+                    estimator=lambda x: np.quantile(x, 0.95),
+                    errorbar=("ci", 95), capsize=0.1)
+
+        # Annotate latency growth for CPU_and_Data_Intensive against the 1x base
+        task_types = [t.get_text() for t in ax.get_xticklabels()]
+        if "CPU_and_Data_Intensive" in task_types:
+            task_idx = task_types.index("CPU_and_Data_Intensive")
+            num_tasks = len(task_types)
+            num_hues = len(success_df["Algorithm"].unique())
+            
+            # Exclude legend patches by slicing only the actual bars
+            actual_bars = ax.patches[:num_tasks * num_hues]
+            target_bars = actual_bars[task_idx::num_tasks]
+            
+            # Only annotate if exactly 4 variations (1x, 10x, 25x, 50x) are being compared
+            if len(target_bars) == 4:
+                base_height = target_bars[0].get_height()
+                
+                if not np.isnan(base_height) and base_height > 0:
+                    y_offset = ax.get_ylim()[1] * 0.08 
+                    
+                    for i in range(1, len(target_bars)):
+                        bar = target_bars[i]
+                        h = bar.get_height()
+                        if np.isnan(h) or h <= 0:
+                            continue
+                            
+                        multiple = h / base_height
+                        bar_x = bar.get_x() + bar.get_width() / 2
+                        
+                        ax.text(bar_x, h + y_offset, f"{multiple:.1f}x", 
+                                ha='center', va='bottom', fontsize=9, color='black', fontweight='bold')
+
+                ax.set_ylim(top=ax.get_ylim()[1] * 1.15)
+
+        plt.title(f"95th Percentile Latency by Task Type ({rate} req/s)")
+        plt.ylabel("95th Percentile Latency (s)")
+        plt.xlabel("Task Type")
+        plt.xticks(rotation=15)
+        plt.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
+        plt.savefig(f"{out_dir}/plot_p95_latency_by_tasktype_{rate}_reqs.png", bbox_inches="tight", dpi=300)
+        plt.close()
+
+        # Plot 6c: Average energy consumption by Task Type
         plt.figure(figsize=(8, 6))
         sns.barplot(data=success_df, x="task_type", y="energy", hue="Algorithm", 
                     palette=palette, 
