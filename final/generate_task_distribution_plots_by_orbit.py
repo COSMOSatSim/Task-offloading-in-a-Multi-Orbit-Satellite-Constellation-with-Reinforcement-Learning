@@ -6,7 +6,7 @@ import pandas as pd
 import seaborn as sns
 
 
-def generate_all_rolling_plots(base_path, out_dir="plots/rolling_orbits"):
+def generate_advanced_orbit_plots(base_path, out_dir="plots/advanced_orbits"):
     os.makedirs(out_dir, exist_ok=True)
     
     # Map the detailed actions to generic orbits
@@ -17,7 +17,14 @@ def generate_all_rolling_plots(base_path, out_dir="plots/rolling_orbits"):
         "FOG_MEO": "MEO", 
         "CLOUD_GEO": "GEO"
     }
-    colors = {"LEO": "#1f77b4", "MEO": "#ff7f0e", "GEO": "#2ca02c"}
+    
+    # Color palette including the success rate overlay
+    colors = {
+        "LEO": "#1f77b4", 
+        "MEO": "#ff7f0e", 
+        "GEO": "#2ca02c",
+        "Success Rate": "black"
+    }
     
     plots_generated = 0
 
@@ -26,9 +33,9 @@ def generate_all_rolling_plots(base_path, out_dir="plots/rolling_orbits"):
         if not csv_files:
             continue
             
-        # Create a clean name based on the folder path
         rel_path = os.path.relpath(root, base_path)
         safe_name = rel_path.replace(os.sep, "_").replace(" ", "_")
+        title_str = rel_path.replace(os.sep, " - ")
         
         dfs = []
         for f in csv_files:
@@ -41,49 +48,46 @@ def generate_all_rolling_plots(base_path, out_dir="plots/rolling_orbits"):
         if not dfs:
             continue
             
-        combined_df = pd.concat(dfs, ignore_index=True)
+        df = pd.concat(dfs, ignore_index=True)
         
-        # Only evaluate tasks that were actually accepted by the network
-        if "Status" in combined_df.columns:
-            combined_df = combined_df[combined_df["Status"] == "ACCEPTED"]
-            
-        if "Action" not in combined_df.columns or "Time" not in combined_df.columns:
-            print(f"Skipping {root} - Missing 'Action' or 'Time' columns")
+        if "Action" not in df.columns or "Time" not in df.columns or "Status" not in df.columns:
+            print(f"Skipping {root} - Missing required columns")
             continue
             
-        combined_df["Orbit"] = combined_df["Action"].map(orbit_mapping)
-        combined_df = combined_df.dropna(subset=["Orbit"])
-        
-        if combined_df.empty:
-            print(f"No valid assignments in {root}")
-            continue
-            
-        # Hardcode 5-second window exactly like your other rolling plots
+        df["Orbit"] = df["Action"].map(orbit_mapping)
         window_size = 5
-        combined_df["time_window"] = (combined_df["Time"] // window_size) * window_size
+        df["time_window"] = (df["Time"] // window_size) * window_size
         
-        # Calculate percentages per time window
-        counts = combined_df.groupby(["time_window", "Orbit"]).size().unstack(fill_value=0)
+        total_per_window = df.groupby("time_window").size()
         
-        # Avoid division by zero in empty windows
-        window_totals = counts.sum(axis=1)
-        percentages = counts.div(window_totals.replace(0, 1), axis=0) * 100
+        accepted_df = df[df["Status"] == "ACCEPTED"]
+        accepted_per_window = accepted_df.groupby("time_window").size()
         
-        plt.figure(figsize=(10, 6))
+        rolling_success = (accepted_per_window / total_per_window).fillna(0) * 100
+        
+        orbit_counts = accepted_df.dropna(subset=["Orbit"]).groupby(["time_window", "Orbit"]).size().unstack(fill_value=0)
+        window_accepted_totals = orbit_counts.sum(axis=1)
+        orbit_percentages = orbit_counts.div(window_accepted_totals.replace(0, 1), axis=0) * 100
+        
+        all_windows = total_per_window.index
+        rolling_success = rolling_success.reindex(all_windows, fill_value=0)
+        orbit_percentages = orbit_percentages.reindex(all_windows, fill_value=0)
+
+        total_tasks_global = len(df)
+        total_accepted_global = len(accepted_df)
+        overall_success_rate = (total_accepted_global / total_tasks_global * 100) if total_tasks_global > 0 else 0
+        overall_orbit_dist = accepted_df.dropna(subset=["Orbit"])["Orbit"].value_counts(normalize=True) * 100
+
         sns.set_theme(style="whitegrid")
-        
+
+        # ==========================================
+        # PLOT 1: Base Rolling Orbits (Original)
+        # ==========================================
+        plt.figure(figsize=(10, 6))
         for orbit in ["LEO", "MEO", "GEO"]:
-            if orbit in percentages.columns:
-                sns.lineplot(
-                    x=percentages.index, 
-                    y=percentages[orbit], 
-                    label=orbit, 
-                    color=colors[orbit],
-                    linewidth=2
-                )
+            if orbit in orbit_percentages.columns:
+                sns.lineplot(x=orbit_percentages.index, y=orbit_percentages[orbit], label=orbit, color=colors[orbit], linewidth=2)
                 
-        # Format the title to look clean (e.g., "10 reqs - bandwidth - 25ximage - time-priority")
-        title_str = rel_path.replace(os.sep, " - ")
         plt.title(f"Rolling Job Assignment ({title_str})")
         plt.xlabel("Simulation Time (s)")
         plt.ylabel("Assignment Percentage (%)")
@@ -91,16 +95,83 @@ def generate_all_rolling_plots(base_path, out_dir="plots/rolling_orbits"):
         plt.xlim(0, 300)
         plt.legend(title="Target Orbit", bbox_to_anchor=(1.05, 1), loc="upper left")
         
-        out_file = os.path.join(out_dir, f"rolling_{safe_name}.png")
-        plt.savefig(out_file, bbox_inches="tight", dpi=300)
+        out_base = os.path.join(out_dir, f"rolling_base_{safe_name}.png")
+        plt.savefig(out_base, bbox_inches="tight", dpi=300)
         plt.close()
-        
-        print(f"Saved plot: {out_file}")
-        plots_generated += 1
 
-    print(f"\nDone! Generated {plots_generated} rolling orbit plots in '{out_dir}'.")
+        # ==========================================
+        # PLOT 2: Rolling Orbits + Success Rate
+        # ==========================================
+        plt.figure(figsize=(10, 6))
+        for orbit in ["LEO", "MEO", "GEO"]:
+            if orbit in orbit_percentages.columns:
+                sns.lineplot(x=orbit_percentages.index, y=orbit_percentages[orbit], label=orbit, color=colors[orbit], linewidth=2, alpha=0.7)
+                
+        sns.lineplot(x=rolling_success.index, y=rolling_success, label="Success Rate", color="black", linestyle="--", linewidth=2.5)
+        
+        plt.title(f"Rolling Assignment & Success Rate ({title_str})")
+        plt.xlabel("Simulation Time (s)")
+        plt.ylabel("Percentage (%)")
+        plt.ylim(0, 105)
+        plt.xlim(0, 300)
+        plt.legend(title="Metrics", bbox_to_anchor=(1.05, 1), loc="upper left")
+        
+        out_success = os.path.join(out_dir, f"rolling_with_success_{safe_name}.png")
+        plt.savefig(out_success, bbox_inches="tight", dpi=300)
+        plt.close()
+
+        # ==========================================
+        # PLOT 3: Composite Plot (Rolling Data + Stacked Bar on the Right)
+        # ==========================================
+        # Create a figure with a 1x2 grid, making the left side much wider (4:1 ratio)
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 6), gridspec_kw={'width_ratios': [4, 1]})
+        
+        # --- Left Side: Line Plot ---
+        for orbit in ["LEO", "MEO", "GEO"]:
+            if orbit in orbit_percentages.columns:
+                ax1.plot(orbit_percentages.index, orbit_percentages[orbit], label=orbit, color=colors[orbit], linewidth=2, alpha=0.7)
+                
+        ax1.plot(rolling_success.index, rolling_success, label="Success Rate", color="black", linestyle="--", linewidth=2.5)
+        
+        ax1.set_title(f"Rolling Timeline\n({title_str})")
+        ax1.set_xlabel("Simulation Time (s)")
+        ax1.set_ylabel("Percentage (%)")
+        ax1.set_ylim(0, 105)
+        ax1.set_xlim(0, 300)
+        
+        # --- Right Side: Stacked Bar Plot ---
+        bottom = 0
+        for orbit in ["LEO", "MEO", "GEO"]:
+            if orbit in overall_orbit_dist:
+                val = overall_orbit_dist[orbit]
+                ax2.bar("Overall", val, bottom=bottom, color=colors[orbit], width=0.6)
+                if val > 3.0:  # Only annotate if the block is tall enough to fit text
+                    ax2.text(0, bottom + val/2, f"{val:.1f}%", ha='center', va='center', color='white', fontweight='bold')
+                bottom += val
+                
+        ax2.set_title("Final\nDistribution")
+        ax2.set_ylabel("Distribution (%)")
+        ax2.set_ylim(0, 115) 
+        
+        bbox_props = dict(boxstyle="round,pad=0.3", fc="white", ec="black", lw=1.5, alpha=0.9)
+        ax2.text(0, 108, f"Overall Success:\n{overall_success_rate:.1f}%", 
+                 ha='center', va='center', fontsize=10, fontweight='bold', bbox=bbox_props)
+        
+        # Share a single legend outside the plots
+        handles, labels = ax1.get_legend_handles_labels()
+        fig.legend(handles, labels, title="Metrics", bbox_to_anchor=(1.0, 0.5), loc="center left")
+        
+        plt.tight_layout()
+        out_composite = os.path.join(out_dir, f"composite_overview_{safe_name}.png")
+        plt.savefig(out_composite, bbox_inches="tight", dpi=300)
+        plt.close()
+
+        print(f"Generated 3 plots for: {safe_name}")
+        plots_generated += 3
+
+    print(f"\nDone! Generated {plots_generated} total plots in '{out_dir}'.")
 
 
 if __name__ == '__main__':
     target_directory = os.path.expanduser("~/Music/dqn_256_altered")
-    generate_all_rolling_plots(target_directory)
+    generate_advanced_orbit_plots(target_directory)
