@@ -8,7 +8,8 @@ def run_batch_evaluations(base_path):
     """
     Walks through the specified directory structure, finds saved models,
     injects their path and correct parameters into the configuration, 
-    runs the evaluation, and collects the decision logs back into the folder.
+    runs the evaluation with --fdrl-only, executes decision analysis,
+    and collects all resulting CSVs (decisions, evaluations, and detailed).
     """
     if not os.path.exists(base_path):
         print(f"Error: Directory '{base_path}' not found.")
@@ -27,8 +28,9 @@ def run_batch_evaluations(base_path):
             print(f"{'='*70}")
             
             os.makedirs("results", exist_ok=True)
-            old_logs = glob.glob("results/fdrl_decisions_log_seed*.csv")
-            for old_log in old_logs:
+            
+            # Clean up old CSV files in results/ to avoid mixing results
+            for old_log in glob.glob("results/*.csv"):
                 os.remove(old_log)
                 
             rate_val = 0.1  # fallback default
@@ -65,6 +67,9 @@ if "generate_tasks" in globals.config:
 else:
     globals.config["generate_tasks"] = {{"arrival_time_exponential": {rate_val}}}
 
+# Inject the required --fdrl-only flag by modifying sys.argv before the evaluation runs
+sys.argv = ['evaluate_fdrl.py', '--fdrl-only']
+
 from scripts import evaluate_fdrl
 try:
     evaluate_fdrl.main()
@@ -84,11 +89,31 @@ except Exception as e:
                     os.remove(runner_file)
                 continue
             
-            new_logs = glob.glob("results/fdrl_decisions_log_seed*.csv")
-            if not new_logs:
-                print(f"Warning: No decision logs were generated for {model_dir}")
+            # --- RUN ANALYZE_DECISIONS ---
+            analyzer_script = "analyze_decisions.py" if os.path.exists("analyze_decisions.py") else "scripts/analyze_decisions.py"
+            breakdown_path = os.path.join(model_dir, "breakdown.txt")
+            try:
+                with open(breakdown_path, "w") as bf:
+                    subprocess.run(
+                        [sys.executable, analyzer_script, "--type", "fdrl", "--aggregate"], 
+                        stdout=bf, 
+                        stderr=subprocess.STDOUT
+                    )
+                print(f"Saved analysis output to {breakdown_path}")
+            except Exception as e:
+                print(f"Failed to run analyze_decisions.py: {e}")
+
+            # --- MOVE ALL LOGS ---
+            decision_logs = glob.glob("results/fdrl_decisions_log_*.csv")
+            eval_logs = glob.glob("results/fdrl_evaluation_*.csv")
+            detailed_logs = glob.glob("results/fdrl_detailed_*.csv")
             
-            for log_file in new_logs:
+            all_logs = decision_logs + eval_logs + detailed_logs
+            
+            if not all_logs:
+                print(f"Warning: No logs were generated for {model_dir}")
+            
+            for log_file in all_logs:
                 filename = os.path.basename(log_file)
                 dest_path = os.path.join(model_dir, filename)
                 shutil.move(log_file, dest_path)
