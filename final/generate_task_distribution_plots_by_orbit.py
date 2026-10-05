@@ -73,10 +73,45 @@ def generate_advanced_orbit_plots(base_path, out_dir="plots/advanced_orbits"):
         rolling_success = rolling_success.reindex(all_windows, fill_value=0)
         orbit_percentages = orbit_percentages.reindex(all_windows, fill_value=0)
 
-        total_tasks_global = len(df)
-        total_accepted_global = len(accepted_df)
-        overall_success_rate = (total_accepted_global / total_tasks_global * 100) if total_tasks_global > 0 else 0
-        overall_orbit_dist = accepted_df.dropna(subset=["Orbit"])["Orbit"].value_counts(normalize=True) * 100
+        # --- Parse overall stats from breakdown.txt ---
+        overall_success_rate = 0.0
+        overall_orbit_dist = {"LEO": 0.0, "MEO": 0.0, "GEO": 0.0}
+        
+        breakdown_file = os.path.join(root, "breakdown.txt")
+        if os.path.exists(breakdown_file):
+            with open(breakdown_file, 'r') as bf:
+                lines = bf.readlines()
+                in_action_dist = False
+                
+                for line in lines:
+                    if "Overall Completion" in line:
+                        # Extract "85.50" from "Overall Completion    : 85.50% (855/1000)"
+                        val_str = line.split(":")[1].split("%")[0].strip()
+                        overall_success_rate = float(val_str)
+                        
+                    elif "ACTION DISTRIBUTION" in line:
+                        in_action_dist = True
+                        
+                    elif in_action_dist and line.strip().startswith("-"):
+                        # Extract action name and percentage
+                        action_part = line.split(":")[0].replace("-", "").strip()
+                        pct_part = line.split("(")[-1].replace("%)", "").strip()
+                        
+                        mapped_orbit = orbit_mapping.get(action_part)
+                        if mapped_orbit:
+                            overall_orbit_dist[mapped_orbit] += float(pct_part)
+                            
+                    elif in_action_dist and line.startswith("---"):
+                        in_action_dist = False
+                        
+            # Normalize the distribution so the stacked bar adds up to 100% 
+            # (since the text file percentages are calculated out of total tasks, including rejections)
+            total_mapped = sum(overall_orbit_dist.values())
+            if total_mapped > 0:
+                for orbit in overall_orbit_dist:
+                    overall_orbit_dist[orbit] = (overall_orbit_dist[orbit] / total_mapped) * 100
+        else:
+            print(f"Warning: breakdown.txt not found in {root}. Metrics will be 0.")
 
         sns.set_theme(style="whitegrid")
 
