@@ -189,8 +189,8 @@ def generate_advanced_orbit_plots(base_path, out_dir="plots/advanced_orbits"):
         ax2.set_ylim(0, 115) 
         
         bbox_props = dict(boxstyle="round,pad=0.3", fc="white", ec="black", lw=1.5, alpha=0.9)
-        ax2.text(0, 108, f"Overall Success:\n{overall_success_rate:.1f}%", 
-                 ha='center', va='center', fontsize=10, fontweight='bold', bbox=bbox_props)
+        #ax2.text(0, 108, f"Overall Success:\n{overall_success_rate:.1f}%", 
+        #         ha='center', va='center', fontsize=10, fontweight='bold', bbox=bbox_props)
         
         # Share a single legend outside the plots
         handles, labels = ax1.get_legend_handles_labels()
