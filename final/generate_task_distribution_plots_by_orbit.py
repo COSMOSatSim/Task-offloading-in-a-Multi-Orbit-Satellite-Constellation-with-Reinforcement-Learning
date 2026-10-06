@@ -127,10 +127,10 @@ def generate_advanced_orbit_plots(base_path, out_dir="plots/advanced_orbits"):
         plt.xlabel("Simulation Time (s)")
         plt.ylabel("Assignment Percentage (%)")
         plt.ylim(0, 105)
-        plt.xlim(0, 300)
+        plt.xlim(0, 400)
         plt.legend(title="Target Orbit", bbox_to_anchor=(1.05, 1), loc="upper left")
         
-        out_base = os.path.join(out_dir, f"rolling_base_{safe_name}.png")
+        out_base = os.path.join(out_dir, f"400_sec_rolling_base_{safe_name}.png")
         plt.savefig(out_base, bbox_inches="tight", dpi=300)
         plt.close()
 
@@ -148,11 +148,11 @@ def generate_advanced_orbit_plots(base_path, out_dir="plots/advanced_orbits"):
         plt.xlabel("Simulation Time (s)")
         plt.ylabel("Percentage (%)")
         plt.ylim(0, 105)
-        plt.xlim(0, 300)
+        plt.xlim(0, 400)
         plt.legend(title="Metrics", bbox_to_anchor=(1.05, 1), loc="upper left")
         
-        out_success = os.path.join(out_dir, f"rolling_with_success_{safe_name}.png")
-        plt.savefig(out_success, bbox_inches="tight", dpi=300)
+        out_success = os.path.join(out_dir, f"400sec_rolling_with_success_{safe_name}.png")
+        plt.savefig(out_success, bbox_inches="tight", dpi=400)
         plt.close()
 
         # ==========================================
@@ -172,7 +172,7 @@ def generate_advanced_orbit_plots(base_path, out_dir="plots/advanced_orbits"):
         ax1.set_xlabel("Simulation Time (s)")
         ax1.set_ylabel("Percentage (%)")
         ax1.set_ylim(0, 105)
-        ax1.set_xlim(0, 300)
+        ax1.set_xlim(0, 400)
         
         # --- Right Side: Stacked Bar Plot ---
         bottom = 0
@@ -197,7 +197,7 @@ def generate_advanced_orbit_plots(base_path, out_dir="plots/advanced_orbits"):
         fig.legend(handles, labels, title="Metrics", bbox_to_anchor=(1.0, 0.5), loc="center left")
         
         plt.tight_layout()
-        out_composite = os.path.join(out_dir, f"composite_overview_{safe_name}.png")
+        out_composite = os.path.join(out_dir, f"400sec_composite_overview_{safe_name}.png")
         plt.savefig(out_composite, bbox_inches="tight", dpi=300)
         plt.close()
 
@@ -208,5 +208,5 @@ def generate_advanced_orbit_plots(base_path, out_dir="plots/advanced_orbits"):
 
 
 if __name__ == '__main__':
-    target_directory = os.path.expanduser("~/Music/dqn_256_altered")
+    target_directory = os.path.expanduser("~/Music/dqn_256_altered/400sec")
     generate_advanced_orbit_plots(target_directory)
